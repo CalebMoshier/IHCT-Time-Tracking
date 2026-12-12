@@ -1,0 +1,4185 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script data-gemini-client-app-runtime="true" data-bard-client-injected="true">(function() {
+  // Rate limit: cap messages per 1000ms window to avoid freezing parent window on infinite log loops
+  var MAX_MESSAGES_PER_SEC = 100;
+  var windowStart = Date.now();
+  var sentCount = 0;
+  function postToParent(msg) {
+    var now = Date.now();
+    if (now - windowStart >= 1000) {
+      windowStart = now;
+      sentCount = 0;
+    }
+    if (sentCount >= MAX_MESSAGES_PER_SEC) {
+      return;
+    }
+    sentCount++;
+    window.parent.postMessage(msg, '*');
+  }
+
+  // 1. Console & Error Interception
+  var originalConsoleLog = console.log;
+  var originalConsoleWarn = console.warn;
+  var originalConsoleError = console.error;
+
+  function stringifyArg(arg) {
+    if (arg instanceof Error) {
+      return arg.message || String(arg);
+    }
+    if (typeof arg === 'object' && arg !== null) {
+      try {
+        return JSON.stringify(arg);
+      } catch (e) {
+        return '[Circular Object]';
+      }
+    }
+    return String(arg);
+  }
+
+  function stringifyArgs(args) {
+    var parts = [];
+    for (var i = 0; i < args.length; i++) {
+      parts.push(stringifyArg(args[i]));
+    }
+    return parts.join(' ');
+  }
+
+  function getErrorDetails(err) {
+    if (err instanceof Error) {
+      return {
+        message: err.message || String(err),
+        name: err.name || 'Error',
+        stack: err.stack || null
+      };
+    }
+    try {
+      return {
+        message: typeof err === 'string' ? err : JSON.stringify(err),
+        name: 'Error',
+        stack: null
+      };
+    } catch (e) {
+      return {
+        message: String(err),
+        name: 'Error',
+        stack: null
+      };
+    }
+  }
+
+  console.log = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var message = stringifyArgs(args);
+    postToParent({
+      type: 'log',
+      level: 'log',
+      message: message,
+      timestamp: Date.now()
+    });
+    if (originalConsoleLog) {
+      originalConsoleLog.apply(console, args);
+    }
+  };
+
+  console.warn = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var message = stringifyArgs(args);
+    postToParent({
+      type: 'log',
+      level: 'warn',
+      message: message,
+      timestamp: Date.now()
+    });
+    if (originalConsoleWarn) {
+      originalConsoleWarn.apply(console, args);
+    }
+  };
+
+  console.error = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var errArg = null;
+    for (var i = 0; i < args.length; i++) {
+      if (args[i] instanceof Error || (args[i] && typeof args[i] === 'object' && 'stack' in args[i])) {
+        errArg = args[i];
+        break;
+      }
+    }
+    var first = args[0];
+    var details = getErrorDetails(errArg || first);
+    var message = args.length > 1 ? stringifyArgs(args) : details.message;
+    postToParent({
+      type: 'error',
+      source: 'CONSOLE_ERROR',
+      message: message,
+      name: details.name,
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+    if (originalConsoleError) {
+      originalConsoleError.apply(console, args);
+    }
+  };
+
+  window.addEventListener('error', function(event) {
+    var details = event.error ? getErrorDetails(event.error) : {
+      message: event.message || 'Script error',
+      name: 'GlobalError',
+      stack: null
+    };
+    postToParent({
+      type: 'error',
+      source: 'global',
+      message: details.message,
+      name: details.name,
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+  });
+
+  window.addEventListener('unhandledrejection', function(event) {
+    var details = getErrorDetails(event.reason);
+    postToParent({
+      type: 'error',
+      source: 'unhandledrejection',
+      message: details.message || 'Unhandled Promise Rejection',
+      name: details.name || 'UnhandledRejection',
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+  });
+
+  // 2. Prevent Scroll Chaining
+(function() {
+  if (window.__GEMINI_SCROLL_CHAINING_GUARD_INSTALLED__) {
+    return;
+  }
+  window.__GEMINI_SCROLL_CHAINING_GUARD_INSTALLED__ = true;
+
+  var SCROLL_KEYS = {
+    'ArrowUp': 1, 'ArrowDown': 1, 'ArrowLeft': 1, 'ArrowRight': 1,
+    ' ': 1, 'Spacebar': 1, 'PageUp': 1, 'PageDown': 1, 'Home': 1, 'End': 1
+  };
+  var HORIZONTAL_KEYS = { 'ArrowLeft': 1, 'ArrowRight': 1 };
+  var SPACE_KEYS = { ' ': 1, 'Spacebar': 1 };
+  var INTERACTIVE_SPACE_SELECTOR =
+    "button, a, summary, [role='button'], [role='checkbox'], [role='tab'], [role='switch'], [role='menuitem'], [role='option'], [role='radio'], [role='slider']";
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    var tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+      tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  function isInteractiveSpaceTarget(target) {
+    if (!target) return false;
+    var tagName = target.tagName;
+    if (tagName === 'BUTTON' || tagName === 'A' || tagName === 'SUMMARY') {
+      return true;
+    }
+    return typeof target.closest === 'function' && Boolean(target.closest(INTERACTIVE_SPACE_SELECTOR));
+  }
+
+  function canScroll(node, horizontal) {
+    var overflows = horizontal ? node.scrollWidth > node.clientWidth
+                               : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    var style = window.getComputedStyle(node);
+    var overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  function hasScrollableAncestor(target, horizontal) {
+    var node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    var scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS[event.key]) return;
+    if (event.defaultPrevented) return;
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (isTextEntryTarget(event.target)) return;
+    if (SPACE_KEYS[event.key] && isInteractiveSpaceTarget(event.target)) return;
+
+    var horizontal = !!HORIZONTAL_KEYS[event.key];
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(event.target, horizontal)) return;
+
+    event.preventDefault();
+  }, { passive: false });
+})();
+})();</script>
+<script data-bard-client-injected="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  var SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+  var PROTOCOL_RELATIVE_RE = /^\/\/[^/\s\\]/;
+
+  function postBlocked(href) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'blockedRelativeNavigation',
+          href: typeof href === 'string' ? href.slice(0, 200) : ''
+        },
+        '*'
+      );
+    }
+  }
+
+  function parseHttpUrl(raw) {
+    try {
+      var parsed = new URL(raw);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed;
+      }
+    } catch (err) {}
+    return null;
+  }
+
+  // SafeContentFrame runs on protocol 'blob:' with origin 'https://<hash>.scf.usercontent.goog'
+  // (or on 'https:' under unsafeDocumentWrite), so compare origin regardless of loc.protocol.
+  function isSameSandboxOriginHttpUrl(parsed) {
+    var loc = window.location;
+    return Boolean(loc && loc.origin && loc.origin !== 'null' && parsed.origin === loc.origin);
+  }
+
+  function isSameDocumentHashUrl(parsed) {
+    var loc = window.location;
+    if (!loc || !parsed.hash) {
+      return false;
+    }
+    return (
+      parsed.protocol === loc.protocol &&
+      parsed.origin === loc.origin &&
+      parsed.pathname === loc.pathname &&
+      parsed.search === loc.search
+    );
+  }
+
+  // Action-less forms and href="" resolve to the current blob: URL (plus a query string for GET),
+  // which cannot be re-fetched and lands on an error page instead of reloading the preview.
+  function isCurrentBlobDocumentUrl(parsed) {
+    var loc = window.location;
+    if (!loc || loc.protocol !== 'blob:' || parsed.protocol !== 'blob:') {
+      return false;
+    }
+    var currentHref = typeof loc.href === 'string' ? loc.href : '';
+    return parsed.href.split(/[?#]/)[0] === currentHref.split(/[?#]/)[0];
+  }
+
+  function getExternalBaseUrl() {
+    var baseEl = document.querySelector('base[href]');
+    if (!baseEl) {
+      return null;
+    }
+    var rawBase = (baseEl.getAttribute('href') || '').trim();
+    if (!rawBase) {
+      return null;
+    }
+    var candidate = PROTOCOL_RELATIVE_RE.test(rawBase) ? 'https:' + rawBase : rawBase;
+    var parsed = parseHttpUrl(candidate);
+    if (!parsed || isSameSandboxOriginHttpUrl(parsed)) {
+      return null;
+    }
+    return parsed;
+  }
+
+  function getTargetElement(target) {
+    if (!target) {
+      return null;
+    }
+    return target.nodeType === 1 ? target : target.parentElement || null;
+  }
+
+  function isPrimaryUnmodifiedClick(event) {
+    return (
+      (typeof event.button !== 'number' || event.button === 0) &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    );
+  }
+
+  function openExternalUrl(url) {
+    if (typeof window.open === 'function') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  function handleExternalOrSameOriginHttp(event, rawHref, parsed, targetAttr, forceOpenInNewTab) {
+    if (isSameDocumentHashUrl(parsed)) {
+      return;
+    }
+    if (isSameSandboxOriginHttpUrl(parsed)) {
+      event.preventDefault();
+      postBlocked(rawHref);
+      return;
+    }
+    if ((forceOpenInNewTab || targetAttr !== '_blank') && isPrimaryUnmodifiedClick(event)) {
+      event.preventDefault();
+      openExternalUrl(parsed.href);
+    }
+  }
+
+  // Bubble phase on window so guest SPA routers and document click listeners that call
+  // event.preventDefault() run before this fallback intercepts the navigation.
+  window.addEventListener('click', function(event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+    var element = getTargetElement(event.target);
+    if (!element || typeof element.closest !== 'function') {
+      return;
+    }
+    var anchor = element.closest('a[href], area[href]');
+    if (!anchor || anchor.hasAttribute('download')) {
+      return;
+    }
+    var rawHref = (anchor.getAttribute('href') || '').trim();
+    // Empty href="" is a cross-document navigation to the current document (or <base href>), so it
+    // falls through to the external-base / blocked handling below instead of returning early.
+    if (rawHref.charAt(0) === '#') {
+      return;
+    }
+    var targetAttr = (anchor.getAttribute('target') || '').trim().toLowerCase();
+    var isBlob = Boolean(window.location && window.location.protocol === 'blob:');
+
+    if (PROTOCOL_RELATIVE_RE.test(rawHref)) {
+      var protoUrl = parseHttpUrl('https:' + rawHref);
+      if (protoUrl) {
+        handleExternalOrSameOriginHttp(event, rawHref, protoUrl, targetAttr, isBlob);
+      }
+      return;
+    }
+
+    if (SCHEME_RE.test(rawHref)) {
+      var scheme = rawHref.slice(0, rawHref.indexOf(':') + 1).toLowerCase();
+      if (scheme === 'file:') {
+        event.preventDefault();
+        postBlocked(rawHref);
+        return;
+      }
+      if (scheme !== 'http:' && scheme !== 'https:') {
+        return;
+      }
+      var httpUrl = parseHttpUrl(rawHref);
+      if (httpUrl) {
+        handleExternalOrSameOriginHttp(event, rawHref, httpUrl, targetAttr, false);
+      }
+      return;
+    }
+
+    var externalBase = getExternalBaseUrl();
+    if (externalBase) {
+      try {
+        var resolvedExternal = new URL(rawHref, externalBase.href);
+        if (resolvedExternal.protocol === 'http:' || resolvedExternal.protocol === 'https:') {
+          if (targetAttr !== '_blank' && isPrimaryUnmodifiedClick(event)) {
+            event.preventDefault();
+            openExternalUrl(resolvedExternal.href);
+          }
+          return;
+        }
+      } catch (err) {}
+    }
+
+    event.preventDefault();
+    postBlocked(rawHref);
+  });
+
+  // Bubble-phase submit fallback so relative/same-origin/actionless <form> submissions are blocked
+  // on browsers without Navigation API and on target="_blank" forms while preserving SPA onSubmit
+  // handlers that call event.preventDefault() and in-document method="dialog" forms.
+  window.addEventListener('submit', function(event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+    var element = getTargetElement(event.target);
+    if (!element) {
+      return;
+    }
+    var form =
+      element.tagName && element.tagName.toUpperCase() === 'FORM'
+        ? element
+        : typeof element.closest === 'function'
+          ? element.closest('form')
+          : null;
+    if (!form || typeof form.getAttribute !== 'function') {
+      return;
+    }
+    var submitter = event.submitter;
+    var hasSubmitterMethod = Boolean(
+      submitter && typeof submitter.hasAttribute === 'function' && submitter.hasAttribute('formmethod')
+    );
+    var method = (
+      (hasSubmitterMethod ? submitter.getAttribute('formmethod') : form.getAttribute('method')) || ''
+    )
+      .trim()
+      .toLowerCase();
+    if (method === 'dialog') {
+      return;
+    }
+    var hasSubmitterAction = Boolean(
+      submitter && typeof submitter.hasAttribute === 'function' && submitter.hasAttribute('formaction')
+    );
+    var rawAction = (
+      (hasSubmitterAction ? submitter.getAttribute('formaction') : form.getAttribute('action')) || ''
+    ).trim();
+
+    if (PROTOCOL_RELATIVE_RE.test(rawAction)) {
+      var protoActionUrl = parseHttpUrl('https:' + rawAction);
+      if (protoActionUrl && isSameSandboxOriginHttpUrl(protoActionUrl)) {
+        event.preventDefault();
+        postBlocked(rawAction);
+      }
+      return;
+    }
+
+    if (SCHEME_RE.test(rawAction)) {
+      var actionScheme = rawAction.slice(0, rawAction.indexOf(':') + 1).toLowerCase();
+      if (actionScheme === 'file:') {
+        event.preventDefault();
+        postBlocked(rawAction);
+        return;
+      }
+      if (actionScheme !== 'http:' && actionScheme !== 'https:') {
+        return;
+      }
+      var httpActionUrl = parseHttpUrl(rawAction);
+      if (httpActionUrl && isSameSandboxOriginHttpUrl(httpActionUrl)) {
+        event.preventDefault();
+        postBlocked(rawAction);
+      }
+      return;
+    }
+
+    var externalBase = getExternalBaseUrl();
+    if (externalBase) {
+      try {
+        var resolvedAction = new URL(rawAction, externalBase.href);
+        if (
+          (resolvedAction.protocol === 'http:' || resolvedAction.protocol === 'https:') &&
+          !isSameSandboxOriginHttpUrl(resolvedAction)
+        ) {
+          return;
+        }
+      } catch (err) {}
+    }
+
+    event.preventDefault();
+    postBlocked(rawAction);
+  });
+
+  // Defense-in-depth for cross-document relative navigations that bypass click/submit (for example
+  // programmatic form.submit() or clicks whose propagation was stopped without preventDefault).
+  if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+    window.navigation.addEventListener('navigate', function(event) {
+      if (
+        event.defaultPrevented ||
+        !event.cancelable ||
+        event.hashChange ||
+        event.downloadRequest ||
+        event.navigationType === 'reload'
+      ) {
+        return;
+      }
+      var dest = event.destination;
+      if (!dest || dest.sameDocument) {
+        return;
+      }
+      var destUrl = typeof dest.url === 'string' ? dest.url.trim() : '';
+      var isBlockedDest = false;
+      if (!destUrl || destUrl === 'about:blank' || destUrl === 'about:blank#blocked') {
+        isBlockedDest = true;
+      } else {
+        try {
+          var parsedDest = new URL(destUrl);
+          if (
+            parsedDest.protocol === 'file:' ||
+            ((parsedDest.protocol === 'http:' || parsedDest.protocol === 'https:') &&
+              isSameSandboxOriginHttpUrl(parsedDest)) ||
+            isCurrentBlobDocumentUrl(parsedDest)
+          ) {
+            isBlockedDest = true;
+          }
+        } catch (err) {
+          isBlockedDest = true;
+        }
+      }
+      if (!isBlockedDest) {
+        return;
+      }
+      event.preventDefault();
+      var sourceEl = event.sourceElement;
+      var reportedHref = '';
+      if (sourceEl && typeof sourceEl.getAttribute === 'function') {
+        reportedHref = (
+          sourceEl.getAttribute('formaction') ||
+          sourceEl.getAttribute('href') ||
+          sourceEl.getAttribute('action') ||
+          ''
+        ).trim();
+        if (!reportedHref && sourceEl.form && typeof sourceEl.form.getAttribute === 'function') {
+          reportedHref = (sourceEl.form.getAttribute('action') || '').trim();
+        }
+      }
+      if (
+        !reportedHref &&
+        destUrl &&
+        destUrl.charAt(0) !== ':' &&
+        destUrl.indexOf('blob:') !== 0 &&
+        destUrl !== 'about:blank' &&
+        destUrl !== 'about:blank#blocked'
+      ) {
+        reportedHref = destUrl;
+      }
+      postBlocked(reportedHref);
+    });
+  }
+})();</script>
+<script data-bard-client-injected="true" data-gemini-inline-edit="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  document.addEventListener('input', function(event) {
+    var target = event.target;
+    if (
+      target &&
+      (target.isContentEditable === true ||
+        (typeof target.hasAttribute === 'function' && target.hasAttribute('contenteditable')))
+    ) {
+      if (!document.documentElement) {
+        return;
+      }
+      var clonedDoc = document.cloneNode(true);
+      var injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      for (var i = 0; i < injectedScripts.length; i++) {
+        if (injectedScripts[i].parentNode) {
+          injectedScripts[i].parentNode.removeChild(injectedScripts[i]);
+        }
+      }
+      window.parent.postMessage(
+        {
+          type: 'inlineEdit',
+          html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+        },
+        '*'
+      );
+    }
+  });
+})();</script>
+<script data-bard-client-injected="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  var OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"][aria-expanded="true"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (var cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    var candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (var i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (err) {}
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0;
+  }
+
+  function hasTextSelection() {
+    var selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+    return Boolean(selection) && !selection.isCollapsed && String(selection.toString()).trim().length > 0;
+  }
+
+  function isPlainEscape(event) {
+    return event.key === 'Escape' &&
+      !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+      !event.isComposing && !event.repeat && event.keyCode !== 229;
+  }
+
+  var blockedOnCapture = false;
+  window.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      blockedOnCapture =
+        hasOpenOverlay() || isNonEmptySearchInput(event.target) || hasTextSelection();
+    }
+  }, { capture: true });
+
+  window.addEventListener('keydown', function(event) {
+    if (!isPlainEscape(event) || event.defaultPrevented || blockedOnCapture) {
+      return;
+    }
+    setTimeout(function() {
+      if (event.defaultPrevented) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'escapeKey' }, '*');
+      }
+    }, 0);
+  });
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TimeSync for ServiceNow — AV Classroom Support &amp; Integration Tracker</title>
+  <!-- SheetJS for native multi-sheet Excel (.xlsx) export with offline fallback -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM & VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #eef2ff;
+      --primary-text: #3730a3;
+
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+
+      --info: #0284c7;
+      --info-bg: #f0f9ff;
+      --info-border: #bae6fd;
+
+      --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.05);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 9999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       HEADER & NAVIGATION
+       ========================================================================== */
+    .app-header {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-md);
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      display: block;
+      font-weight: 400;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-full);
+      letter-spacing: 0.01em;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-badge.disconnected {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .status-badge.disconnected .status-dot { background-color: #f59e0b; }
+
+    .status-badge.connected {
+      background-color: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .status-badge.connected .status-dot { background-color: #10b981; }
+
+    .status-badge.demo {
+      background-color: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .status-badge.demo .status-dot { background-color: #38bdf8; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-bar {
+      background-color: #1e293b;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.85rem 1.15rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: #f8fafc;
+      background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      color: #ffffff;
+      border-bottom-color: #6366f1;
+      background-color: rgba(99, 102, 241, 0.1);
+    }
+
+    .tab-count {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 0.72rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--radius-full);
+    }
+
+    /* ==========================================================================
+       MAIN CONTAINER & KPI SUMMARY BAR
+       ========================================================================== */
+    .main-container {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem;
+      flex: 1;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+
+    .kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .kpi-icon.indigo { background: var(--primary-light); color: var(--primary); }
+    .kpi-icon.amber { background: var(--warning-bg); color: var(--warning); }
+    .kpi-icon.emerald { background: var(--success-bg); color: var(--success); }
+    .kpi-icon.sky { background: var(--info-bg); color: var(--info); }
+
+    /* ==========================================================================
+       CARDS, PANELS, GRIDS & FORMS
+       ========================================================================== */
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 1.1rem 1.4rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background-color: var(--bg-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-body {
+      padding: 1.4rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .label-hint {
+      font-weight: 400;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      background-color: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    /* ==========================================================================
+       STOPWATCH DISPLAY
+       ========================================================================== */
+    .stopwatch-box {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border: 1px solid #334155;
+    }
+
+    .stopwatch-display-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stopwatch-status-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #64748b;
+    }
+
+    .stopwatch-box.running .pulse-dot {
+      background-color: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .stopwatch-time {
+      font-family: var(--font-mono);
+      font-size: 2.35rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .stopwatch-decimal {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 0.25rem;
+      font-family: var(--font-mono);
+    }
+
+    .stopwatch-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* ==========================================================================
+       BUTTONS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 0.58rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background-color: var(--success);
+      color: #ffffff;
+    }
+    .btn-success:hover:not(:disabled) {
+      background-color: #047857;
+    }
+
+    .btn-warning {
+      background-color: var(--warning);
+      color: #ffffff;
+    }
+    .btn-warning:hover:not(:disabled) {
+      background-color: #b45309;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+    }
+
+    .btn-dark-outline {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .btn-dark-outline:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+    }
+
+    .btn-icon {
+      padding: 0.4rem;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-icon:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+    .btn-icon.danger:hover {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    /* ==========================================================================
+       BADGES, TAGS & TABLES
+       ========================================================================== */
+    .task-pill {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--primary-light);
+      color: var(--primary-text);
+      border: 1px solid #c7d2fe;
+    }
+
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.16rem 0.55rem;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .room-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.16rem 0.5rem;
+      border-radius: var(--radius-sm);
+      background-color: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .category-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.7rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-full);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .category-chip button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 0.15rem;
+    }
+
+    .category-chip button:hover {
+      color: var(--danger);
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-full);
+    }
+
+    .sync-badge.pending {
+      background-color: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .sync-badge.synced {
+      background-color: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+      cursor: help;
+    }
+
+    .sync-badge.error {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    .billable-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      background-color: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .nonbillable-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      background-color: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 1rem 1.4rem;
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 1;
+    }
+
+    .filter-group input[type="text"] {
+      max-width: 240px;
+    }
+    .filter-group select,
+    .filter-group input[type="date"] {
+      width: auto;
+      min-width: 140px;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.87rem;
+    }
+
+    th {
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    tbody tr.selected-row {
+      background-color: #eef2ff;
+    }
+
+    .notes-cell {
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-secondary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      margin: 0 auto 0.75rem;
+      color: #94a3b8;
+    }
+
+    /* ==========================================================================
+       CODE PREVIEW & ALERTS
+       ========================================================================== */
+    pre.code-block {
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      line-height: 1.55;
+      border: 1px solid #334155;
+    }
+
+    .alert-box {
+      padding: 0.9rem 1.1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      margin-top: 1rem;
+      border: 1px solid;
+      line-height: 1.5;
+    }
+
+    .alert-box.info {
+      background-color: var(--info-bg);
+      border-color: var(--info-border);
+      color: #0c4a6e;
+    }
+
+    .alert-box.success {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: #064e3b;
+    }
+
+    .alert-box.warning {
+      background-color: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: #78350f;
+    }
+
+    .alert-box.danger {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: #7f1d1d;
+    }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      gap: 1rem;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #cbd5e1;
+      transition: .2s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* ==========================================================================
+       MODAL & TOAST NOTIFICATIONS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 560px;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal-header {
+      padding: 1rem 1.35rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-subtle);
+    }
+
+    .modal-body {
+      padding: 1.35rem;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 0.9rem 1.35rem;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.65rem;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      z-index: 200;
+      max-width: 380px;
+    }
+
+    .toast {
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 0.85rem 1.1rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.86rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      border-left: 4px solid #6366f1;
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.success { border-left-color: #10b981; }
+    .toast.warning { border-left-color: #f59e0b; }
+    .toast.error { border-left-color: #ef4444; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .tracker-grid,
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .stopwatch-time {
+        font-size: 1.95rem;
+      }
+      .header-inner {
+        padding: 0.75rem 1rem;
+      }
+      .main-container {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER & NAVIGATION TABS
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <span>TimeSync for ServiceNow</span>
+            <span id="connStatusBadge" class="status-badge disconnected">
+              <span class="status-dot"></span>
+              <span id="connStatusText">Not Configured</span>
+            </span>
+          </div>
+          <span class="brand-subtitle">AV Classroom Support &amp; Integration Team Time Tracker</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-dark-outline btn-sm" id="btnDownloadApp" title="Download this standalone app as a local HTML file for Windows">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Download App (.html)
+        </button>
+      </div>
+    </div>
+
+    <nav class="nav-bar" aria-label="Main Navigation">
+      <div class="nav-inner">
+        <button type="button" class="tab-btn active" data-tab="tracker">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Time Tracker
+        </button>
+        <button type="button" class="tab-btn" data-tab="logs">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Team Logs &amp; Export
+          <span class="tab-count" id="navLogsCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          ServiceNow API Settings
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ========================================================================
+       MAIN CONTENT AREA
+       ======================================================================== -->
+  <main class="main-container">
+
+    <!-- KPI SUMMARY BAR -->
+    <section class="kpi-grid" aria-label="Time Tracking Summary Metrics">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Hours Logged</div>
+          <div class="kpi-value" id="kpiTotalHours">0.00 hrs</div>
+          <div class="kpi-sub" id="kpiTotalEntries">0 total entries</div>
+        </div>
+        <div class="kpi-icon indigo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Pending Sync Hours</div>
+          <div class="kpi-value" id="kpiPendingHours">0.00 hrs</div>
+          <div class="kpi-sub" id="kpiPendingCount">0 awaiting sync</div>
+        </div>
+        <div class="kpi-icon amber">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Synced to ServiceNow</div>
+          <div class="kpi-value" id="kpiSyncedHours">0.00 hrs</div>
+          <div class="kpi-sub" id="kpiSyncedCount">0 pushed to SN</div>
+        </div>
+        <div class="kpi-icon emerald">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Active Tasks</div>
+          <div class="kpi-value" id="kpiActiveTasks">0</div>
+          <div class="kpi-sub" id="kpiTeamMembers">0 team members</div>
+        </div>
+        <div class="kpi-icon sky">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 1: TIME TRACKER
+         ====================================================================== -->
+    <div id="tab-tracker" class="tab-panel active">
+      <div class="tracker-grid">
+
+        <!-- Live Stopwatch Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="13" r="8"></circle>
+                <path d="M12 9v4l2 2"></path>
+                <path d="M5 3L2 6"></path>
+                <path d="M22 6l-3-3"></path>
+              </svg>
+              Live Task Stopwatch
+            </h2>
+            <span class="label-hint">Auto-persists across refreshes</span>
+          </div>
+          <div class="card-body">
+            <div class="stopwatch-box" id="stopwatchBox">
+              <div class="stopwatch-display-wrap">
+                <div class="stopwatch-status-label">
+                  <span class="pulse-dot"></span>
+                  <span id="timerStateText">READY</span>
+                </div>
+                <div class="stopwatch-time" id="timerDisplay">00:00:00</div>
+                <div class="stopwatch-decimal" id="timerDecimalDisplay">0.00 decimal hrs</div>
+              </div>
+
+              <div class="stopwatch-controls">
+                <button type="button" class="btn btn-success" id="btnTimerStart"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Start</button>
+                <button type="button" class="btn btn-warning" id="btnTimerPause" disabled="">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                  Pause
+                </button>
+                <button type="button" class="btn btn-primary" id="btnTimerStopLog" disabled="">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  Stop &amp; Log Time
+                </button>
+                <button type="button" class="btn btn-dark-outline btn-sm" id="btnTimerReset" title="Discard current timer">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="swTask">ServiceNow Task / Ticket # <span class="label-hint">e.g. INC0012345</span></label>
+                <input type="text" id="swTask" list="taskSuggestions" placeholder="INC0012345, PRJ004512...">
+              </div>
+
+              <div class="form-group">
+                <label for="swRoom">Room / Building <span class="label-hint">Optional</span></label>
+                <input type="text" id="swRoom" list="roomSuggestions" placeholder="e.g. SCI-204, Lecture Hall A">
+              </div>
+
+              <div class="form-group">
+                <label for="swMember">AV Technician</label>
+                <input type="text" id="swMember" list="memberSuggestions" placeholder="e.g. Alex Rivera">
+              </div>
+
+              <div class="form-group">
+                <label for="swBillable">Work / Billing Type</label>
+                <select id="swBillable">
+                  <option value="true">Project / Billable</option>
+                  <option value="false">Operational / Internal</option>
+                </select>
+              </div>
+
+              <div class="form-group full">
+                <label for="swCategory">AV Work Category</label>
+                <select id="swCategory"><option value="Classroom Support / Break-Fix">Classroom Support / Break-Fix</option><option value="AV System Integration &amp; Install">AV System Integration &amp; Install</option><option value="Preventive Maintenance &amp; Room Checks">Preventive Maintenance &amp; Room Checks</option><option value="DSP / Control System Programming">DSP / Control System Programming</option><option value="Equipment Repair &amp; RMA">Equipment Repair &amp; RMA</option><option value="Live Event &amp; Lecture Capture Support">Live Event &amp; Lecture Capture Support</option><option value="System Design &amp; Site Surveys">System Design &amp; Site Surveys</option><option value="Inventory &amp; Asset Management">Inventory &amp; Asset Management</option><option value="Documentation, Training &amp; Admin">Documentation, Training &amp; Admin</option></select>
+              </div>
+
+              <div class="form-group full">
+                <label for="swNotes">Work Notes <span class="label-hint">Synced to ServiceNow comments / work_notes</span></label>
+                <textarea id="swNotes" rows="2" placeholder="Describe classroom issue, rack integration, DSP programming, or room check..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual Time Entry Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Manual Time Entry
+            </h2>
+            <span class="label-hint">Log past hours quickly</span>
+          </div>
+          <div class="card-body">
+            <form id="manualEntryForm" class="form-grid">
+              <div class="form-group">
+                <label for="manDate">Work Date *</label>
+                <input type="date" id="manDate" required="">
+              </div>
+
+              <div class="form-group">
+                <label for="manMember">AV Technician *</label>
+                <input type="text" id="manMember" list="memberSuggestions" placeholder="e.g. Jordan Taylor" required="">
+              </div>
+
+              <div class="form-group">
+                <label for="manTask">ServiceNow Task / Ticket # *</label>
+                <input type="text" id="manTask" list="taskSuggestions" placeholder="e.g. INC0012345" required="">
+              </div>
+
+              <div class="form-group">
+                <label for="manRoom">Room / Building <span class="label-hint">Optional</span></label>
+                <input type="text" id="manRoom" list="roomSuggestions" placeholder="e.g. ENG-101, Library 3B">
+              </div>
+
+              <div class="form-group">
+                <label for="manDuration">Duration * <span class="label-hint">1.5 or 01:30</span></label>
+                <input type="text" id="manDuration" placeholder="e.g. 1.5 or 01:30" required="">
+              </div>
+
+              <div class="form-group">
+                <label for="manBillable">Work / Billing Type</label>
+                <select id="manBillable">
+                  <option value="true">Project / Billable</option>
+                  <option value="false">Operational / Internal</option>
+                </select>
+              </div>
+
+              <div class="form-group full">
+                <label for="manCategory">AV Work Category *</label>
+                <select id="manCategory" required=""><option value="Classroom Support / Break-Fix">Classroom Support / Break-Fix</option><option value="AV System Integration &amp; Install">AV System Integration &amp; Install</option><option value="Preventive Maintenance &amp; Room Checks">Preventive Maintenance &amp; Room Checks</option><option value="DSP / Control System Programming">DSP / Control System Programming</option><option value="Equipment Repair &amp; RMA">Equipment Repair &amp; RMA</option><option value="Live Event &amp; Lecture Capture Support">Live Event &amp; Lecture Capture Support</option><option value="System Design &amp; Site Surveys">System Design &amp; Site Surveys</option><option value="Inventory &amp; Asset Management">Inventory &amp; Asset Management</option><option value="Documentation, Training &amp; Admin">Documentation, Training &amp; Admin</option></select>
+              </div>
+
+              <div class="form-group full">
+                <label for="manNotes">Work Notes *</label>
+                <textarea id="manNotes" rows="2" placeholder="Summary of classroom support or AV integration work completed..." required=""></textarea>
+              </div>
+
+              <div class="form-group full" style="margin-top: 0.25rem;">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                  </svg>
+                  Add Time Entry
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Entries Quick List -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            Today's Logged Entries (<span id="todayDateLabel">2026-12-12</span>)
+          </h2>
+          <div style="display:flex; align-items:center; gap:0.75rem;">
+            <span class="label-hint" id="todayTotalBadge">0.00 hrs today</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('logs')">View All Logs →</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Technician</th>
+                <th>Task #</th>
+                <th>Room / Bldg</th>
+                <th>AV Work Category</th>
+                <th>Duration</th>
+                <th>Work Notes</th>
+                <th>Sync Status</th>
+                <th style="text-align:right;">Quick Actions</th>
+              </tr>
+            </thead>
+            <tbody id="todayTableBody">
+            <tr>
+              <td colspan="8">
+                <div class="empty-state" style="padding:2rem 1rem;">
+                  <p style="font-weight:600; color:var(--text-secondary);">No entries logged yet for today (2026-12-12).</p>
+                  <p style="font-size:0.82rem; margin-top:0.25rem;">Start the live stopwatch above or log past hours using the manual form.</p>
+                </div>
+              </td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 2: TEAM LOGS & EXPORT
+         ====================================================================== -->
+    <div id="tab-logs" class="tab-panel">
+      <div class="card">
+        <div class="card-header" style="flex-wrap: wrap;">
+          <h2 class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            AV Team Time Logs &amp; Export
+          </h2>
+
+          <div class="action-group">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSyncSelected" disabled="">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              Sync Selected to ServiceNow (<span id="selectedCountBadge">0</span>)
+            </button>
+
+            <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="17"></line>
+                <line x1="16" y1="13" x2="8" y2="17"></line>
+              </svg>
+              Export to Excel (.xlsx)
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportCsv">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export CSV
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBackupJson">
+              Backup JSON
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btnRestoreJsonTrigger">
+              Restore JSON
+            </button>
+            <input type="file" id="restoreJsonInput" accept=".json,application/json" style="display:none;">
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLoadSample">
+              Load AV Sample Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters Toolbar -->
+        <div class="toolbar">
+          <div class="filter-group">
+            <input type="text" id="filterSearch" placeholder="Search Task #, Room, or Notes...">
+            <select id="filterMember"><option value="">All Team Members</option></select>
+            <select id="filterCategory"><option value="">All AV Categories</option><option value="Classroom Support / Break-Fix">Classroom Support / Break-Fix</option><option value="AV System Integration &amp; Install">AV System Integration &amp; Install</option><option value="Preventive Maintenance &amp; Room Checks">Preventive Maintenance &amp; Room Checks</option><option value="DSP / Control System Programming">DSP / Control System Programming</option><option value="Equipment Repair &amp; RMA">Equipment Repair &amp; RMA</option><option value="Live Event &amp; Lecture Capture Support">Live Event &amp; Lecture Capture Support</option><option value="System Design &amp; Site Surveys">System Design &amp; Site Surveys</option><option value="Inventory &amp; Asset Management">Inventory &amp; Asset Management</option><option value="Documentation, Training &amp; Admin">Documentation, Training &amp; Admin</option></select>
+            <select id="filterStatus">
+              <option value="all">All Sync Statuses</option>
+              <option value="pending">Pending Sync</option>
+              <option value="synced">Synced to ServiceNow</option>
+            </select>
+            <input type="date" id="filterDateFrom" title="From Date">
+            <input type="date" id="filterDateTo" title="To Date">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnClearFilters">Clear</button>
+          </div>
+
+          <div class="label-hint" id="filteredSummaryText">Showing 0 entries (0.00 hrs)</div>
+        </div>
+
+        <!-- Main Data Table -->
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;">
+                  <input type="checkbox" id="selectAllCheckbox" title="Select all visible rows">
+                </th>
+                <th>Date</th>
+                <th>Technician</th>
+                <th>Task #</th>
+                <th>Room / Bldg</th>
+                <th>AV Work Category</th>
+                <th>Duration</th>
+                <th>Work Notes</th>
+                <th>Sync Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+            <tr>
+              <td colspan="10">
+                <div class="empty-state">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <p style="font-weight:600; color:var(--text-secondary);">No matching time entries found.</p>
+                  <p style="font-size:0.83rem; margin-top:0.25rem;">Try clearing filters or click <strong>Load AV Sample Data</strong> to populate realistic classroom &amp; integration tasks.</p>
+                </div>
+              </td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 3: SERVICENOW API SETTINGS & INTEGRATION GUIDE
+         ====================================================================== -->
+    <div id="tab-settings" class="tab-panel">
+      <div class="settings-grid">
+
+        <!-- Left Column: API Configuration & Custom Categories -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                  <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                  <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                  <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+                ServiceNow REST API Configuration
+              </h2>
+              <span class="label-hint">Stored locally in browser</span>
+            </div>
+            <div class="card-body">
+
+              <!-- Demo / Simulation Toggle -->
+              <div class="switch-row" style="margin-bottom: 1.25rem;">
+                <div>
+                  <div style="font-weight:700; font-size:0.9rem; color:var(--text-primary);">Simulate Sync (Demo Mode)</div>
+                  <div style="font-size:0.78rem; color:var(--text-secondary);">Test the end-to-end sync workflow and receive realistic ServiceNow <code>sys_id</code> responses without a live instance.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="cfgDemoMode">
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <form id="snSettingsForm" class="form-grid">
+                <div class="form-group full">
+                  <label for="cfgInstanceUrl">ServiceNow Instance URL *</label>
+                  <input type="url" id="cfgInstanceUrl" placeholder="https://dev12345.service-now.com">
+                </div>
+
+                <div class="form-group">
+                  <label for="cfgTableType">Target ServiceNow Table</label>
+                  <select id="cfgTableType">
+                    <option value="task_time_worked">task_time_worked (Time Worked)</option>
+                    <option value="time_card">time_card (Time Card)</option>
+                    <option value="custom">Custom Table Name...</option>
+                  </select>
+                </div>
+
+                <div class="form-group" id="customTableGroup" style="display:none;">
+                  <label for="cfgCustomTable">Custom Table API Name</label>
+                  <input type="text" id="cfgCustomTable" placeholder="u_av_time_entry">
+                </div>
+
+                <div class="form-group">
+                  <label for="cfgUserMapping">Default User (<code>user_name</code> or <code>sys_id</code>)</label>
+                  <input type="text" id="cfgUserMapping" placeholder="e.g. admin or 6816f79cc0a8016401c5a33be04be441">
+                </div>
+
+                <div class="form-group">
+                  <label for="cfgAuthType">Authentication Type</label>
+                  <select id="cfgAuthType">
+                    <option value="basic">Basic Auth (Username &amp; Password)</option>
+                    <option value="bearer">OAuth Bearer Token</option>
+                  </select>
+                </div>
+
+                <div class="form-group" id="basicUserGroup" style="display: flex;">
+                  <label for="cfgUsername">ServiceNow Username</label>
+                  <input type="text" id="cfgUsername" placeholder="av.integration" autocomplete="off">
+                </div>
+
+                <div class="form-group" id="basicPassGroup" style="display: flex;">
+                  <label for="cfgPassword">Password / API Secret</label>
+                  <input type="password" id="cfgPassword" placeholder="••••••••••••" autocomplete="off">
+                </div>
+
+                <div class="form-group full" id="bearerTokenGroup" style="display:none;">
+                  <label for="cfgBearerToken">OAuth 2.0 Access Token</label>
+                  <input type="password" id="cfgBearerToken" placeholder="eyJhbGciOiJIUzI1NiIs..." autocomplete="off">
+                </div>
+
+                <div class="form-group full" style="display:flex; flex-direction:row; flex-wrap:wrap; gap:0.75rem; margin-top:0.4rem;">
+                  <button type="submit" class="btn btn-primary">
+                    Save Configuration
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="btnTestConnection">
+                    Test Connection
+                  </button>
+                </div>
+              </form>
+
+              <!-- Connection Test Result Banner -->
+              <div id="connectionTestResult" style="display:none;"></div>
+            </div>
+          </div>
+
+          <!-- Manage AV Work Categories Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+                AV Work Categories
+              </h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnResetCategories" title="Restore default AV categories">
+                Reset Defaults
+              </button>
+            </div>
+            <div class="card-body">
+              <p style="font-size:0.83rem; color:var(--text-secondary); margin-bottom:0.85rem;">
+                Customize the work categories available in your stopwatch, manual entry form, filters, and Excel summary sheets:
+              </p>
+
+              <form id="addCategoryForm" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+                <input type="text" id="newCategoryInput" placeholder="e.g. Digital Signage Support" required="">
+                <button type="submit" class="btn btn-primary btn-sm">Add Category</button>
+              </form>
+
+              <div id="categoryChipsList" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <span class="category-chip">
+              <span>Classroom Support / Break-Fix</span>
+              <button type="button" title="Remove category" onclick="removeCategory(0)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>AV System Integration &amp; Install</span>
+              <button type="button" title="Remove category" onclick="removeCategory(1)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>Preventive Maintenance &amp; Room Checks</span>
+              <button type="button" title="Remove category" onclick="removeCategory(2)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>DSP / Control System Programming</span>
+              <button type="button" title="Remove category" onclick="removeCategory(3)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>Equipment Repair &amp; RMA</span>
+              <button type="button" title="Remove category" onclick="removeCategory(4)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>Live Event &amp; Lecture Capture Support</span>
+              <button type="button" title="Remove category" onclick="removeCategory(5)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>System Design &amp; Site Surveys</span>
+              <button type="button" title="Remove category" onclick="removeCategory(6)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>Inventory &amp; Asset Management</span>
+              <button type="button" title="Remove category" onclick="removeCategory(7)">×</button>
+            </span>
+          
+            <span class="category-chip">
+              <span>Documentation, Training &amp; Admin</span>
+              <button type="button" title="Remove category" onclick="removeCategory(8)">×</button>
+            </span>
+          </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Payload Preview & CORS Guide -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+                REST API Payload Preview
+              </h2>
+              <span class="task-pill" id="previewEndpointBadge">POST /api/now/table/task_time_worked</span>
+            </div>
+            <div class="card-body">
+              <p style="font-size:0.83rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+                Each selected time entry sends an individual JSON payload to your configured ServiceNow Table API endpoint with <code>sysparm_input_display_value=true</code> so task numbers (like <code>INC0010421</code>) automatically resolve to their parent record:
+              </p>
+              <pre class="code-block" id="payloadPreviewCode">{
+  "task": "INC0012345",
+  "user": "Alex Rivera",
+  "time_worked": "1970-01-01 01:30:00",
+  "u_hours_decimal": 1.5,
+  "u_work_date": "2026-12-12",
+  "category": "Classroom Support / Break-Fix",
+  "u_work_category": "Classroom Support / Break-Fix",
+  "u_room_location": "SCI-204",
+  "u_billable": true,
+  "comments": "[2026-12-12] [Classroom Support / Break-Fix] [Room: SCI-204] (Alex Rivera): Replaced faulty HDMI wall plate transmitter and tested dual projector routing."
+}</pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                ServiceNow CORS &amp; Local Windows Setup
+              </h2>
+            </div>
+            <div class="card-body" style="font-size:0.84rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:0.75rem;">
+              <p>
+                <strong>1. Direct Browser REST Calls (CORS):</strong> When calling ServiceNow directly from a web browser, ServiceNow requires a CORS Rule matching your origin:
+              </p>
+              <ul style="padding-left:1.25rem; display:flex; flex-direction:column; gap:0.35rem;">
+                <li>In ServiceNow, navigate to <strong>System Web Services &gt; REST &gt; CORS Rules</strong>.</li>
+                <li>Click <strong>New</strong>, select <strong>REST API: Table API</strong>, and set <strong>Domain</strong> to your hosted URL (or <code>*</code> for local/intranet testing).</li>
+                <li>Allow HTTP methods <code>GET</code> and <code>POST</code> and headers <code>Authorization, Content-Type, Accept</code>.</li>
+              </ul>
+              <p>
+                <strong>2. Zero-CORS Fallback (CSV Import Set):</strong> If your organization restricts browser CORS policies, use <strong>Export CSV (Import Set Ready)</strong> in the Team Logs tab and upload directly via <em>System Import Sets &gt; Load Data</em>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================================
+       EDIT TIME ENTRY MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="card-title">Edit Time Entry</h3>
+        <button type="button" class="btn-icon" onclick="closeEditModal()" aria-label="Close">×</button>
+      </div>
+      <form id="editEntryForm">
+        <div class="modal-body">
+          <input type="hidden" id="editId">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="editMember">AV Technician *</label>
+              <input type="text" id="editMember" list="memberSuggestions" required="">
+            </div>
+            <div class="form-group">
+              <label for="editTask">ServiceNow Task / Ticket # *</label>
+              <input type="text" id="editTask" list="taskSuggestions" required="">
+            </div>
+            <div class="form-group">
+              <label for="editRoom">Room / Building</label>
+              <input type="text" id="editRoom" list="roomSuggestions" placeholder="e.g. SCI-204">
+            </div>
+            <div class="form-group">
+              <label for="editDuration">Duration (Decimal hrs or HH:MM) *</label>
+              <input type="text" id="editDuration" required="">
+            </div>
+            <div class="form-group">
+              <label for="editBillable">Work / Billing Type</label>
+              <select id="editBillable">
+                <option value="true">Project / Billable</option>
+                <option value="false">Operational / Internal</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="editCategory">AV Work Category *</label>
+              <select id="editCategory" required=""><option value="Classroom Support / Break-Fix">Classroom Support / Break-Fix</option><option value="AV System Integration &amp; Install">AV System Integration &amp; Install</option><option value="Preventive Maintenance &amp; Room Checks">Preventive Maintenance &amp; Room Checks</option><option value="DSP / Control System Programming">DSP / Control System Programming</option><option value="Equipment Repair &amp; RMA">Equipment Repair &amp; RMA</option><option value="Live Event &amp; Lecture Capture Support">Live Event &amp; Lecture Capture Support</option><option value="System Design &amp; Site Surveys">System Design &amp; Site Surveys</option><option value="Inventory &amp; Asset Management">Inventory &amp; Asset Management</option><option value="Documentation, Training &amp; Admin">Documentation, Training &amp; Admin</option></select>
+            </div>
+            <div class="form-group full">
+              <label for="editNotes">Work Notes *</label>
+              <textarea id="editNotes" rows="3" required=""></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       JSON PAYLOAD INSPECTOR MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="payloadModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="card-title">ServiceNow REST Payload Inspector</h3>
+        <button type="button" class="btn-icon" onclick="closePayloadModal()" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:0.75rem; font-size:0.83rem; color:var(--text-secondary);">
+          <strong>Target Endpoint:</strong> <code id="modalEndpointUrl"></code>
+        </div>
+        <pre class="code-block" id="modalPayloadJson"></pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCopyPayload">Copy JSON</button>
+        <button type="button" class="btn btn-primary" onclick="closePayloadModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Datalists for Autocomplete -->
+  <datalist id="taskSuggestions">
+    <option value="INC0012345"></option>
+    <option value="PRJ004512"></option>
+    <option value="TASK002310"></option>
+    <option value="CHG0030184"></option>
+    <option value="RITM0019283"></option>
+  </datalist>
+  <datalist id="roomSuggestions"><option value="SCI-204"></option><option value="Lecture Hall A"></option><option value="ENG-101"></option><option value="Library 3B"></option><option value="HUM-310"></option></datalist>
+  <datalist id="memberSuggestions"></datalist>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC (VANILLA JAVASCRIPT)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         STORAGE KEYS & DEFAULT STATE
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEYS = {
+        ENTRIES: 'timesync_sn_entries_v1',
+        TIMER: 'timesync_sn_timer_v1',
+        SETTINGS: 'timesync_sn_settings_v1',
+        CATEGORIES: 'timesync_sn_av_categories_v1'
+      };
+
+      const DEFAULT_AV_CATEGORIES = [
+        'Classroom Support / Break-Fix',
+        'AV System Integration & Install',
+        'Preventive Maintenance & Room Checks',
+        'DSP / Control System Programming',
+        'Equipment Repair & RMA',
+        'Live Event & Lecture Capture Support',
+        'System Design & Site Surveys',
+        'Inventory & Asset Management',
+        'Documentation, Training & Admin'
+      ];
+
+      const DEFAULT_SETTINGS = {
+        instanceUrl: '',
+        tableType: 'task_time_worked',
+        customTable: '',
+        authType: 'basic',
+        username: '',
+        password: '',
+        bearerToken: '',
+        userMapping: '',
+        demoMode: false,
+        connectionVerified: false
+      };
+
+      let entries = [];
+      let settings = { ...DEFAULT_SETTINGS };
+      let categories = [...DEFAULT_AV_CATEGORIES];
+      let selectedIds = new Set();
+
+      // Timer state persisted to localStorage
+      let timerState = {
+        isRunning: false,
+        startTimestamp: null, // Epoch ms when last started
+        accumulatedMs: 0,     // Elapsed ms prior to current run
+        task: '',
+        room: '',
+        member: '',
+        category: DEFAULT_AV_CATEGORIES[0],
+        billable: 'true',
+        notes: ''
+      };
+
+      let timerInterval = null;
+
+      /* ----------------------------------------------------------------------
+         UTILITY FUNCTIONS
+         ---------------------------------------------------------------------- */
+      function generateId() {
+        return 'loc_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Format seconds to HH:MM:SS
+      function formatSecondsToHMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+      }
+
+      // Format decimal hours to HH:MM
+      function decimalHoursToHHMM(decimalHrs) {
+        const totalMinutes = Math.round((Number(decimalHrs) || 0) * 60);
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      // Parse either decimal hours ("1.5") or HH:MM ("01:30") into decimal hours
+      function parseDurationInput(raw) {
+        const val = String(raw || '').trim();
+        if (!val) return null;
+
+        if (val.includes(':')) {
+          const parts = val.split(':');
+          if (parts.length < 2 || parts.length > 3) return null;
+          const h = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10);
+          const s = parts[2] ? parseInt(parts[2], 10) : 0;
+          if (isNaN(h) || isNaN(m) || isNaN(s) || h < 0 || m < 0 || m >= 60 || s < 0 || s >= 60) {
+            return null;
+          }
+          const dec = h + (m / 60) + (s / 3600);
+          return dec > 0 ? Math.round(dec * 100) / 100 : null;
+        } else {
+          const num = parseFloat(val);
+          if (isNaN(num) || num <= 0 || num > 24) return null;
+          return Math.round(num * 100) / 100;
+        }
+      }
+
+      // Convert decimal hours to ServiceNow GlideDuration format ("1970-01-01 HH:MM:SS")
+      function decimalToGlideDuration(decimalHrs) {
+        const totalSeconds = Math.max(60, Math.round((Number(decimalHrs) || 0) * 3600));
+        const h = Math.floor(totalSeconds / 3600);
+        const m = Math.floor((totalSeconds % 3600) / 60);
+        const s = totalSeconds % 60;
+        return `1970-01-01 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `<div style="flex:1;">${escapeHtml(message)}</div>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateX(20px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 4000);
+      }
+
+      /* ----------------------------------------------------------------------
+         PERSISTENCE (LOCALSTORAGE)
+         ---------------------------------------------------------------------- */
+      function loadState() {
+        try {
+          const savedEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+          if (savedEntries) entries = JSON.parse(savedEntries);
+        } catch (e) {
+          console.error('Failed to load entries from localStorage', e);
+        }
+
+        try {
+          const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (savedSettings) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+        } catch (e) {
+          console.error('Failed to load settings from localStorage', e);
+        }
+
+        try {
+          const savedTimer = localStorage.getItem(STORAGE_KEYS.TIMER);
+          if (savedTimer) timerState = { ...timerState, ...JSON.parse(savedTimer) };
+        } catch (e) {
+          console.error('Failed to load timer state from localStorage', e);
+        }
+
+        try {
+          const savedCategories = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+          if (savedCategories) {
+            const parsed = JSON.parse(savedCategories);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              categories = parsed;
+            }
+          }
+        } catch (e) {
+          console.error('Failed to load categories from localStorage', e);
+        }
+      }
+
+      function saveEntries() {
+        localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(entries));
+      }
+
+      function saveSettings() {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      }
+
+      function saveTimerState() {
+        localStorage.setItem(STORAGE_KEYS.TIMER, JSON.stringify(timerState));
+      }
+
+      function saveCategories() {
+        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(categories));
+      }
+
+      function renderCategoryControls() {
+        const selectIds = ['swCategory', 'manCategory', 'editCategory'];
+        selectIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = categories
+            .map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+            .join('');
+          if (categories.includes(prev)) {
+            el.value = prev;
+          } else if (categories.length > 0) {
+            el.value = categories[0];
+          }
+        });
+
+        const filterCatEl = document.getElementById('filterCategory');
+        if (filterCatEl) {
+          const prevFilter = filterCatEl.value;
+          const allKnownCats = Array.from(new Set([...categories, ...entries.map(e => e.category).filter(Boolean)]));
+          filterCatEl.innerHTML = `<option value="">All AV Categories</option>` +
+            allKnownCats.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+          filterCatEl.value = allKnownCats.includes(prevFilter) ? prevFilter : '';
+        }
+
+        const chipsContainer = document.getElementById('categoryChipsList');
+        if (chipsContainer) {
+          chipsContainer.innerHTML = categories.map((cat, idx) => `
+            <span class="category-chip">
+              <span>${escapeHtml(cat)}</span>
+              ${categories.length > 1 ? `<button type="button" title="Remove category" onclick="removeCategory(${idx})">&times;</button>` : ''}
+            </span>
+          `).join('');
+        }
+      }
+
+      window.removeCategory = function (index) {
+        if (categories.length <= 1) {
+          showToast('At least one work category must remain.', 'warning');
+          return;
+        }
+        const removed = categories.splice(index, 1)[0];
+        saveCategories();
+        renderCategoryControls();
+        showToast(`Removed category "${removed}".`, 'info');
+      };
+
+      /* ----------------------------------------------------------------------
+         SERVICENOW PAYLOAD BUILDER
+         ---------------------------------------------------------------------- */
+      function getResolvedTableName() {
+        if (settings.tableType === 'custom') {
+          return (settings.customTable || 'u_av_time_entry').trim();
+        }
+        return settings.tableType || 'task_time_worked';
+      }
+
+      function buildServiceNowPayload(entry) {
+        const table = getResolvedTableName();
+        const userField = (settings.userMapping || entry.member || '').trim();
+        const roomPrefix = entry.room ? `[Room: ${entry.room}] ` : '';
+        const formattedNotes = `[${entry.date}] [${entry.category}] ${roomPrefix}(${entry.member}): ${entry.notes}`;
+
+        if (table === 'time_card') {
+          // Standard ServiceNow Project / Resource Time Card schema
+          const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+          const dObj = new Date(entry.date + 'T12:00:00');
+          const dayCol = dayNames[isNaN(dObj.getTime()) ? 1 : dObj.getDay()];
+
+          return {
+            task: entry.task,
+            user: userField,
+            category: entry.category,
+            u_work_category: entry.category,
+            u_room_location: entry.room || '',
+            [dayCol]: entry.hours,
+            total: entry.hours,
+            u_billable: entry.billable,
+            comments: formattedNotes
+          };
+        }
+
+        // Default: task_time_worked (or custom table following standard task_time_worked fields)
+        return {
+          task: entry.task,
+          user: userField,
+          time_worked: decimalToGlideDuration(entry.hours),
+          u_hours_decimal: entry.hours,
+          u_work_date: entry.date,
+          category: entry.category,
+          u_work_category: entry.category,
+          u_room_location: entry.room || '',
+          u_billable: entry.billable,
+          comments: formattedNotes
+        };
+      }
+
+      /* ----------------------------------------------------------------------
+         NAVIGATION TABS
+         ---------------------------------------------------------------------- */
+      window.switchTab = function (tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+        });
+      };
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      /* ----------------------------------------------------------------------
+         LIVE STOPWATCH LOGIC
+         ---------------------------------------------------------------------- */
+      function getElapsedMs() {
+        if (timerState.isRunning && timerState.startTimestamp) {
+          return timerState.accumulatedMs + (Date.now() - timerState.startTimestamp);
+        }
+        return timerState.accumulatedMs;
+      }
+
+      function updateTimerUI() {
+        const elapsedMs = getElapsedMs();
+        const totalSec = Math.floor(elapsedMs / 1000);
+        const decimalHrs = (elapsedMs / 3600000).toFixed(2);
+
+        document.getElementById('timerDisplay').textContent = formatSecondsToHMS(totalSec);
+        document.getElementById('timerDecimalDisplay').textContent = `${decimalHrs} decimal hrs`;
+
+        const box = document.getElementById('stopwatchBox');
+        const stateText = document.getElementById('timerStateText');
+        const btnStart = document.getElementById('btnTimerStart');
+        const btnPause = document.getElementById('btnTimerPause');
+        const btnStopLog = document.getElementById('btnTimerStopLog');
+
+        if (timerState.isRunning) {
+          box.classList.add('running');
+          stateText.textContent = 'TRACKING ACTIVE';
+          btnStart.disabled = true;
+          btnPause.disabled = false;
+          btnStopLog.disabled = false;
+        } else if (elapsedMs > 0) {
+          box.classList.remove('running');
+          stateText.textContent = 'PAUSED';
+          btnStart.disabled = false;
+          btnStart.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Resume`;
+          btnPause.disabled = true;
+          btnStopLog.disabled = false;
+        } else {
+          box.classList.remove('running');
+          stateText.textContent = 'READY';
+          btnStart.disabled = false;
+          btnStart.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Start`;
+          btnPause.disabled = true;
+          btnStopLog.disabled = true;
+        }
+      }
+
+      function startTimerTick() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(updateTimerUI, 250);
+      }
+
+      function syncTimerFieldsFromDOM() {
+        timerState.task = document.getElementById('swTask').value.trim().toUpperCase();
+        timerState.room = document.getElementById('swRoom').value.trim();
+        timerState.member = document.getElementById('swMember').value.trim();
+        timerState.category = document.getElementById('swCategory').value;
+        timerState.billable = document.getElementById('swBillable').value;
+        timerState.notes = document.getElementById('swNotes').value.trim();
+        saveTimerState();
+      }
+
+      function restoreTimerFieldsToDOM() {
+        document.getElementById('swTask').value = timerState.task || '';
+        document.getElementById('swRoom').value = timerState.room || '';
+        document.getElementById('swMember').value = timerState.member || '';
+        if (timerState.category && categories.includes(timerState.category)) {
+          document.getElementById('swCategory').value = timerState.category;
+        }
+        document.getElementById('swBillable').value = timerState.billable || 'true';
+        document.getElementById('swNotes').value = timerState.notes || '';
+      }
+
+      ['swTask', 'swRoom', 'swMember', 'swCategory', 'swBillable', 'swNotes'].forEach(id => {
+        document.getElementById(id).addEventListener('input', syncTimerFieldsFromDOM);
+      });
+
+      document.getElementById('btnTimerStart').addEventListener('click', () => {
+        if (timerState.isRunning) return;
+        syncTimerFieldsFromDOM();
+        timerState.isRunning = true;
+        timerState.startTimestamp = Date.now();
+        saveTimerState();
+        updateTimerUI();
+        startTimerTick();
+      });
+
+      document.getElementById('btnTimerPause').addEventListener('click', () => {
+        if (!timerState.isRunning) return;
+        timerState.accumulatedMs = getElapsedMs();
+        timerState.isRunning = false;
+        timerState.startTimestamp = null;
+        saveTimerState();
+        clearInterval(timerInterval);
+        updateTimerUI();
+      });
+
+      document.getElementById('btnTimerReset').addEventListener('click', () => {
+        timerState.isRunning = false;
+        timerState.startTimestamp = null;
+        timerState.accumulatedMs = 0;
+        saveTimerState();
+        clearInterval(timerInterval);
+        updateTimerUI();
+        showToast('Stopwatch reset to 00:00:00.', 'info');
+      });
+
+      document.getElementById('btnTimerStopLog').addEventListener('click', () => {
+        syncTimerFieldsFromDOM();
+        const elapsedMs = getElapsedMs();
+        if (elapsedMs < 1000) {
+          showToast('Timer has less than 1 second recorded.', 'warning');
+          return;
+        }
+
+        if (!timerState.task) {
+          showToast('Please enter a ServiceNow Task # (e.g., INC0010421) before logging.', 'warning');
+          document.getElementById('swTask').focus();
+          return;
+        }
+
+        if (!timerState.member) {
+          showToast('Please enter a Team Member name before logging.', 'warning');
+          document.getElementById('swMember').focus();
+          return;
+        }
+
+        // Convert elapsed ms to decimal hours (minimum 0.02 hrs = ~1 min for clean reporting)
+        const rawHours = elapsedMs / 3600000;
+        const roundedHours = Math.max(0.02, Math.round(rawHours * 100) / 100);
+
+        const newEntry = {
+          id: generateId(),
+          date: getTodayISO(),
+          member: timerState.member,
+          task: timerState.task.toUpperCase(),
+          room: timerState.room || '',
+          category: timerState.category,
+          hours: roundedHours,
+          billable: timerState.billable === 'true',
+          notes: timerState.notes || `Tracked ${timerState.category} on ${timerState.task.toUpperCase()}`,
+          syncStatus: 'pending',
+          snSysId: null,
+          syncedAt: null
+        };
+
+        entries.unshift(newEntry);
+        saveEntries();
+
+        // Reset timer state
+        timerState.isRunning = false;
+        timerState.startTimestamp = null;
+        timerState.accumulatedMs = 0;
+        timerState.notes = '';
+        document.getElementById('swNotes').value = '';
+        saveTimerState();
+        clearInterval(timerInterval);
+        updateTimerUI();
+
+        refreshAllViews();
+        showToast(`Logged ${roundedHours.toFixed(2)} hrs on ${newEntry.task}.`, 'success');
+      });
+
+      /* ----------------------------------------------------------------------
+         MANUAL TIME ENTRY FORM
+         ---------------------------------------------------------------------- */
+      document.getElementById('manualEntryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const dateVal = document.getElementById('manDate').value;
+        const memberVal = document.getElementById('manMember').value.trim();
+        const taskVal = document.getElementById('manTask').value.trim().toUpperCase();
+        const roomVal = document.getElementById('manRoom').value.trim();
+        const durationRaw = document.getElementById('manDuration').value;
+        const categoryVal = document.getElementById('manCategory').value;
+        const billableVal = document.getElementById('manBillable').value === 'true';
+        const notesVal = document.getElementById('manNotes').value.trim();
+
+        const parsedHours = parseDurationInput(durationRaw);
+        if (!parsedHours) {
+          showToast('Invalid duration. Enter decimal hours (e.g., 1.5) or HH:MM (e.g., 01:30).', 'error');
+          document.getElementById('manDuration').focus();
+          return;
+        }
+
+        const newEntry = {
+          id: generateId(),
+          date: dateVal || getTodayISO(),
+          member: memberVal,
+          task: taskVal,
+          room: roomVal,
+          category: categoryVal,
+          hours: parsedHours,
+          billable: billableVal,
+          notes: notesVal,
+          syncStatus: 'pending',
+          snSysId: null,
+          syncedAt: null
+        };
+
+        entries.unshift(newEntry);
+        saveEntries();
+
+        // Preserve date & member for rapid consecutive entries
+        document.getElementById('manTask').value = '';
+        document.getElementById('manRoom').value = '';
+        document.getElementById('manDuration').value = '';
+        document.getElementById('manNotes').value = '';
+
+        refreshAllViews();
+        showToast(`Added ${parsedHours.toFixed(2)} hrs for ${newEntry.task}.`, 'success');
+      });
+
+      /* ----------------------------------------------------------------------
+         EDIT & DELETE ENTRY ACTIONS
+         ---------------------------------------------------------------------- */
+      window.openEditModal = function (id) {
+        const entry = entries.find(item => item.id === id);
+        if (!entry) return;
+
+        renderCategoryControls();
+        document.getElementById('editId').value = entry.id;
+        document.getElementById('editDate').value = entry.date;
+        document.getElementById('editMember').value = entry.member;
+        document.getElementById('editTask').value = entry.task;
+        document.getElementById('editRoom').value = entry.room || '';
+        document.getElementById('editDuration').value = entry.hours;
+        if (entry.category && !categories.includes(entry.category)) {
+          const opt = document.createElement('option');
+          opt.value = entry.category;
+          opt.textContent = entry.category;
+          document.getElementById('editCategory').appendChild(opt);
+        }
+        document.getElementById('editCategory').value = entry.category;
+        document.getElementById('editBillable').value = String(entry.billable);
+        document.getElementById('editNotes').value = entry.notes;
+
+        document.getElementById('editModal').classList.add('open');
+      };
+
+      window.closeEditModal = function () {
+        document.getElementById('editModal').classList.remove('open');
+      };
+
+      document.getElementById('editEntryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const idx = entries.findIndex(item => item.id === id);
+        if (idx === -1) return;
+
+        const parsedHours = parseDurationInput(document.getElementById('editDuration').value);
+        if (!parsedHours) {
+          showToast('Please enter a valid duration (e.g., 1.5 or 01:30).', 'error');
+          return;
+        }
+
+        entries[idx] = {
+          ...entries[idx],
+          date: document.getElementById('editDate').value,
+          member: document.getElementById('editMember').value.trim(),
+          task: document.getElementById('editTask').value.trim().toUpperCase(),
+          room: document.getElementById('editRoom').value.trim(),
+          hours: parsedHours,
+          category: document.getElementById('editCategory').value,
+          billable: document.getElementById('editBillable').value === 'true',
+          notes: document.getElementById('editNotes').value.trim()
+        };
+
+        saveEntries();
+        closeEditModal();
+        refreshAllViews();
+        showToast('Time entry updated.', 'success');
+      });
+
+      window.deleteEntry = function (id) {
+        entries = entries.filter(item => item.id !== id);
+        selectedIds.delete(id);
+        saveEntries();
+        refreshAllViews();
+        showToast('Time entry removed.', 'info');
+      };
+
+      window.resumeTaskInTimer = function (id) {
+        const entry = entries.find(item => item.id === id);
+        if (!entry) return;
+
+        document.getElementById('swTask').value = entry.task;
+        document.getElementById('swRoom').value = entry.room || '';
+        document.getElementById('swMember').value = entry.member;
+        if (categories.includes(entry.category)) {
+          document.getElementById('swCategory').value = entry.category;
+        }
+        document.getElementById('swBillable').value = String(entry.billable);
+        document.getElementById('swNotes').value = entry.notes;
+        syncTimerFieldsFromDOM();
+
+        switchTab('tracker');
+        if (!timerState.isRunning) {
+          document.getElementById('btnTimerStart').click();
+        }
+        showToast(`Resumed tracking ${entry.task} in Live Stopwatch.`, 'info');
+      };
+
+      window.inspectEntryPayload = function (id) {
+        const entry = entries.find(item => item.id === id);
+        if (!entry) return;
+
+        const table = getResolvedTableName();
+        const baseUrl = (settings.instanceUrl || 'https://your-instance.service-now.com').replace(/\/+$/, '');
+        const endpoint = `${baseUrl}/api/now/table/${table}?sysparm_input_display_value=true`;
+        const payload = buildServiceNowPayload(entry);
+
+        document.getElementById('modalEndpointUrl').textContent = `POST ${endpoint}`;
+        document.getElementById('modalPayloadJson').textContent = JSON.stringify(payload, null, 2);
+        document.getElementById('payloadModal').classList.add('open');
+      };
+
+      window.closePayloadModal = function () {
+        document.getElementById('payloadModal').classList.remove('open');
+      };
+
+      document.getElementById('btnCopyPayload').addEventListener('click', () => {
+        const text = document.getElementById('modalPayloadJson').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('JSON payload copied to clipboard.', 'success');
+      });
+
+      /* ----------------------------------------------------------------------
+         RENDERING: KPIS, TODAY'S LIST, AND TEAM LOGS TABLE
+         ---------------------------------------------------------------------- */
+      function renderKPIs() {
+        let totalHrs = 0;
+        let pendingHrs = 0;
+        let pendingCount = 0;
+        let syncedHrs = 0;
+        let syncedCount = 0;
+        const tasksSet = new Set();
+        const membersSet = new Set();
+
+        entries.forEach(item => {
+          const h = Number(item.hours) || 0;
+          totalHrs += h;
+          if (item.syncStatus === 'synced') {
+            syncedHrs += h;
+            syncedCount++;
+          } else {
+            pendingHrs += h;
+            pendingCount++;
+          }
+          if (item.task) tasksSet.add(item.task);
+          if (item.member) membersSet.add(item.member);
+        });
+
+        document.getElementById('kpiTotalHours').textContent = `${totalHrs.toFixed(2)} hrs`;
+        document.getElementById('kpiTotalEntries').textContent = `${entries.length} total ${entries.length === 1 ? 'entry' : 'entries'}`;
+
+        document.getElementById('kpiPendingHours').textContent = `${pendingHrs.toFixed(2)} hrs`;
+        document.getElementById('kpiPendingCount').textContent = `${pendingCount} awaiting sync`;
+
+        document.getElementById('kpiSyncedHours').textContent = `${syncedHrs.toFixed(2)} hrs`;
+        document.getElementById('kpiSyncedCount').textContent = `${syncedCount} pushed to SN`;
+
+        document.getElementById('kpiActiveTasks').textContent = tasksSet.size;
+        document.getElementById('kpiTeamMembers').textContent = `${membersSet.size} team ${membersSet.size === 1 ? 'member' : 'members'}`;
+
+        document.getElementById('navLogsCount').textContent = entries.length;
+
+        // Populate member filter & autocomplete datalist
+        const memberFilter = document.getElementById('filterMember');
+        const currentFilterVal = memberFilter.value;
+        const sortedMembers = Array.from(membersSet).sort();
+
+        memberFilter.innerHTML = `<option value="">All Team Members</option>` +
+          sortedMembers.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+        memberFilter.value = sortedMembers.includes(currentFilterVal) ? currentFilterVal : '';
+
+        const memberDatalist = document.getElementById('memberSuggestions');
+        memberDatalist.innerHTML = sortedMembers.map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+
+        // Populate room autocomplete datalist with default + previously used rooms
+        const defaultRooms = ['SCI-204', 'Lecture Hall A', 'ENG-101', 'Library 3B', 'HUM-310'];
+        const usedRooms = entries.map(e => e.room).filter(Boolean);
+        const allRooms = Array.from(new Set([...defaultRooms, ...usedRooms]));
+        const roomDatalist = document.getElementById('roomSuggestions');
+        if (roomDatalist) {
+          roomDatalist.innerHTML = allRooms.map(r => `<option value="${escapeHtml(r)}"></option>`).join('');
+        }
+      }
+
+      function renderSyncBadge(entry) {
+        if (entry.syncStatus === 'synced') {
+          const tip = entry.snSysId ? `ServiceNow sys_id: ${entry.snSysId}` : 'Synced to ServiceNow';
+          return `<span class="sync-badge synced" title="${escapeHtml(tip)}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Synced
+          </span>`;
+        }
+        return `<span class="sync-badge pending">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          Pending
+        </span>`;
+      }
+
+      function renderTodayTable() {
+        const today = getTodayISO();
+        document.getElementById('todayDateLabel').textContent = today;
+
+        const todayEntries = entries.filter(item => item.date === today);
+        const todayTotal = todayEntries.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+        document.getElementById('todayTotalBadge').textContent = `${todayTotal.toFixed(2)} hrs today`;
+
+        const tbody = document.getElementById('todayTableBody');
+        if (todayEntries.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8">
+                <div class="empty-state" style="padding:2rem 1rem;">
+                  <p style="font-weight:600; color:var(--text-secondary);">No entries logged yet for today (${today}).</p>
+                  <p style="font-size:0.82rem; margin-top:0.25rem;">Start the live stopwatch above or log past hours using the manual form.</p>
+                </div>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = todayEntries.map(item => `
+          <tr>
+            <td style="font-weight:600;">${escapeHtml(item.member)}</td>
+            <td><span class="task-pill">${escapeHtml(item.task)}</span></td>
+            <td>${item.room ? `<span class="room-badge">${escapeHtml(item.room)}</span>` : '<span style="color:var(--text-muted); font-size:0.78rem;">&mdash;</span>'}</td>
+            <td><span class="cat-badge">${escapeHtml(item.category)}</span></td>
+            <td>
+              <strong>${decimalHoursToHHMM(item.hours)}</strong>
+              <span style="color:var(--text-muted); font-size:0.78rem;">(${Number(item.hours).toFixed(2)}h)</span>
+            </td>
+            <td class="notes-cell" title="${escapeHtml(item.notes)}">${escapeHtml(item.notes)}</td>
+            <td>${renderSyncBadge(item)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" class="btn-icon" title="Resume Timer on this Task" onclick="resumeTaskInTimer('${item.id}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+              <button type="button" class="btn-icon" title="Edit Entry" onclick="openEditModal('${item.id}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+              <button type="button" class="btn-icon danger" title="Delete Entry" onclick="deleteEntry('${item.id}')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function getFilteredEntries() {
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const member = document.getElementById('filterMember').value;
+        const category = document.getElementById('filterCategory').value;
+        const status = document.getElementById('filterStatus').value;
+        const dateFrom = document.getElementById('filterDateFrom').value;
+        const dateTo = document.getElementById('filterDateTo').value;
+
+        return entries.filter(item => {
+          if (q) {
+            const hay = `${item.task} ${item.room || ''} ${item.notes} ${item.member} ${item.category}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (member && item.member !== member) return false;
+          if (category && item.category !== category) return false;
+          if (status !== 'all' && item.syncStatus !== status) return false;
+          if (dateFrom && item.date < dateFrom) return false;
+          if (dateTo && item.date > dateTo) return false;
+          return true;
+        });
+      }
+
+      function updateSelectionUI(filteredList) {
+        const count = selectedIds.size;
+        document.getElementById('selectedCountBadge').textContent = count;
+        document.getElementById('btnSyncSelected').disabled = count === 0;
+
+        const selectAllCb = document.getElementById('selectAllCheckbox');
+        if (filteredList.length === 0) {
+          selectAllCb.checked = false;
+          selectAllCb.indeterminate = false;
+        } else {
+          const allSelected = filteredList.every(item => selectedIds.has(item.id));
+          const someSelected = filteredList.some(item => selectedIds.has(item.id));
+          selectAllCb.checked = allSelected;
+          selectAllCb.indeterminate = !allSelected && someSelected;
+        }
+      }
+
+      function renderLogsTable() {
+        const filtered = getFilteredEntries();
+        const totalFilteredHrs = filtered.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+        document.getElementById('filteredSummaryText').textContent =
+          `Showing ${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'} (${totalFilteredHrs.toFixed(2)} hrs)`;
+
+        const tbody = document.getElementById('logsTableBody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="10">
+                <div class="empty-state">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <p style="font-weight:600; color:var(--text-secondary);">No matching time entries found.</p>
+                  <p style="font-size:0.83rem; margin-top:0.25rem;">Try clearing filters or click <strong>Load AV Sample Data</strong> to populate realistic classroom &amp; integration tasks.</p>
+                </div>
+              </td>
+            </tr>`;
+          updateSelectionUI(filtered);
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(item => {
+          const isChecked = selectedIds.has(item.id);
+          return `
+            <tr class="${isChecked ? 'selected-row' : ''}">
+              <td>
+                <input type="checkbox" class="row-checkbox" data-id="${item.id}" ${isChecked ? 'checked' : ''} />
+              </td>
+              <td style="white-space:nowrap; font-variant-numeric:tabular-nums;">${escapeHtml(item.date)}</td>
+              <td style="font-weight:600; white-space:nowrap;">${escapeHtml(item.member)}</td>
+              <td><span class="task-pill">${escapeHtml(item.task)}</span></td>
+              <td style="white-space:nowrap;">${item.room ? `<span class="room-badge">${escapeHtml(item.room)}</span>` : '<span style="color:var(--text-muted); font-size:0.78rem;">&mdash;</span>'}</td>
+              <td>
+                <span class="cat-badge">${escapeHtml(item.category)}</span>
+                <div style="margin-top:0.2rem;">
+                  ${item.billable ? '<span class="billable-tag">Project</span>' : '<span class="nonbillable-tag">Internal</span>'}
+                </div>
+              </td>
+              <td style="white-space:nowrap;">
+                <strong>${decimalHoursToHHMM(item.hours)}</strong>
+                <div style="font-size:0.75rem; color:var(--text-muted);">${Number(item.hours).toFixed(2)} dec hrs</div>
+              </td>
+              <td class="notes-cell" title="${escapeHtml(item.notes)}">${escapeHtml(item.notes)}</td>
+              <td>
+                ${renderSyncBadge(item)}
+                ${item.snSysId ? `<div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(item.snSysId.substring(0, 12))}...</div>` : ''}
+              </td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button type="button" class="btn-icon" title="View ServiceNow JSON Payload" onclick="inspectEntryPayload('${item.id}')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                </button>
+                <button type="button" class="btn-icon" title="Edit Entry" onclick="openEditModal('${item.id}')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </button>
+                <button type="button" class="btn-icon danger" title="Delete Entry" onclick="deleteEntry('${item.id}')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Bind row checkboxes
+        tbody.querySelectorAll('.row-checkbox').forEach(cb => {
+          cb.addEventListener('change', (e) => {
+            const id = e.target.dataset.id;
+            if (e.target.checked) selectedIds.add(id);
+            else selectedIds.delete(id);
+            e.target.closest('tr').classList.toggle('selected-row', e.target.checked);
+            updateSelectionUI(filtered);
+          });
+        });
+
+        updateSelectionUI(filtered);
+      }
+
+      document.getElementById('selectAllCheckbox').addEventListener('change', (e) => {
+        const filtered = getFilteredEntries();
+        if (e.target.checked) {
+          filtered.forEach(item => selectedIds.add(item.id));
+        } else {
+          filtered.forEach(item => selectedIds.delete(item.id));
+        }
+        renderLogsTable();
+      });
+
+      ['filterSearch', 'filterMember', 'filterCategory', 'filterStatus', 'filterDateFrom', 'filterDateTo'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderLogsTable);
+        document.getElementById(id).addEventListener('change', renderLogsTable);
+      });
+
+      document.getElementById('btnClearFilters').addEventListener('click', () => {
+        document.getElementById('filterSearch').value = '';
+        document.getElementById('filterMember').value = '';
+        document.getElementById('filterCategory').value = '';
+        document.getElementById('filterStatus').value = 'all';
+        document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
+        renderLogsTable();
+      });
+
+      /* ----------------------------------------------------------------------
+         SERVICENOW SYNC ENGINE (LIVE REST API + DEMO SIMULATION)
+         ---------------------------------------------------------------------- */
+      function buildAuthHeader() {
+        if (settings.authType === 'bearer') {
+          return `Bearer ${settings.bearerToken.trim()}`;
+        }
+        const token = btoa(`${settings.username.trim()}:${settings.password}`);
+        return `Basic ${token}`;
+      }
+
+      function generateSimulatedSysId() {
+        const chars = '0123456789abcdef';
+        let out = '';
+        for (let i = 0; i < 32; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      document.getElementById('btnSyncSelected').addEventListener('click', async () => {
+        const toSync = entries.filter(item => selectedIds.has(item.id));
+        if (toSync.length === 0) return;
+
+        const isDemo = settings.demoMode;
+        const cleanUrl = (settings.instanceUrl || '').trim().replace(/\/+$/, '');
+
+        if (!isDemo && !cleanUrl) {
+          showToast('Configure your ServiceNow Instance URL or enable Simulate Sync (Demo Mode) in Settings first.', 'warning');
+          switchTab('settings');
+          return;
+        }
+
+        const btn = document.getElementById('btnSyncSelected');
+        btn.disabled = true;
+        btn.textContent = `Syncing ${toSync.length} ${toSync.length === 1 ? 'entry' : 'entries'}...`;
+
+        const table = getResolvedTableName();
+        const endpoint = `${cleanUrl}/api/now/table/${table}?sysparm_input_display_value=true`;
+
+        let successCount = 0;
+        let failCount = 0;
+        let lastErrorMsg = '';
+
+        for (const entry of toSync) {
+          const payload = buildServiceNowPayload(entry);
+
+          if (isDemo) {
+            // Simulate network latency
+            await new Promise(r => setTimeout(r, 220));
+            entry.syncStatus = 'synced';
+            entry.snSysId = generateSimulatedSysId();
+            entry.syncedAt = new Date().toISOString();
+            successCount++;
+          } else {
+            try {
+              const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json',
+                  'Authorization': buildAuthHeader()
+                },
+                body: JSON.stringify(payload)
+              });
+
+              if (!response.ok) {
+                const errText = await response.text();
+                throw new Error(`HTTP ${response.status}: ${errText.substring(0, 140)}`);
+              }
+
+              const data = await response.json();
+              const returnedSysId = data && data.result && data.result.sys_id ? data.result.sys_id : 'synced_ok';
+              entry.syncStatus = 'synced';
+              entry.snSysId = returnedSysId;
+              entry.syncedAt = new Date().toISOString();
+              successCount++;
+            } catch (err) {
+              failCount++;
+              lastErrorMsg = err.message || 'Network/CORS error';
+              console.error('ServiceNow sync error for entry', entry.id, err);
+            }
+          }
+        }
+
+        saveEntries();
+        selectedIds.clear();
+        refreshAllViews();
+
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Sync Selected to ServiceNow (<span id="selectedCountBadge">0</span>)`;
+
+        if (successCount > 0 && failCount === 0) {
+          showToast(
+            `${isDemo ? '[Demo Mode] ' : ''}Successfully synced ${successCount} ${successCount === 1 ? 'record' : 'records'} to ServiceNow (${table}).`,
+            'success'
+          );
+        } else if (failCount > 0) {
+          showToast(
+            `Synced ${successCount}, failed ${failCount}. Error: ${lastErrorMsg}. Check Settings & CORS rules.`,
+            'error'
+          );
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         EXPORT EXCEL (.XLSX + OFFLINE SPREADSHEETML FALLBACK), CSV & JSON
+         ---------------------------------------------------------------------- */
+      function buildWorkbookDatasets(listToExport) {
+        const totalHoursAll = listToExport.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+
+        // Sheet 1: Time Entries
+        const entryRows = listToExport.map(item => ({
+          'Date': item.date,
+          'Technician': item.member,
+          'Task / Ticket #': item.task,
+          'Room / Location': item.room || '',
+          'Work Category': item.category,
+          'Hours (Decimal)': Number((Number(item.hours) || 0).toFixed(2)),
+          'Duration (HH:MM)': decimalHoursToHHMM(item.hours),
+          'Billable / Project Type': item.billable ? 'Project / Billable' : 'Operational / Internal',
+          'ServiceNow Sync Status': item.syncStatus === 'synced' ? 'Synced' : 'Pending',
+          'ServiceNow Sys ID': item.snSysId || '',
+          'Work Notes': item.notes
+        }));
+
+        // Sheet 2: Summary by Category
+        const catMap = new Map();
+        listToExport.forEach(item => {
+          const key = item.category || 'Uncategorized';
+          const prev = catMap.get(key) || { hours: 0, count: 0 };
+          prev.hours += Number(item.hours) || 0;
+          prev.count += 1;
+          catMap.set(key, prev);
+        });
+
+        const categoryRows = Array.from(catMap.entries())
+          .sort((a, b) => b[1].hours - a[1].hours)
+          .map(([cat, stats]) => ({
+            'AV Work Category': cat,
+            'Total Hours': Number(stats.hours.toFixed(2)),
+            'Total Duration (HH:MM)': decimalHoursToHHMM(stats.hours),
+            'Entry Count': stats.count,
+            '% of Total Time': totalHoursAll > 0 ? `${((stats.hours / totalHoursAll) * 100).toFixed(1)}%` : '0.0%'
+          }));
+
+        categoryRows.push({
+          'AV Work Category': 'TOTAL',
+          'Total Hours': Number(totalHoursAll.toFixed(2)),
+          'Total Duration (HH:MM)': decimalHoursToHHMM(totalHoursAll),
+          'Entry Count': listToExport.length,
+          '% of Total Time': totalHoursAll > 0 ? '100.0%' : '0.0%'
+        });
+
+        // Sheet 3: Summary by Technician
+        const techMap = new Map();
+        listToExport.forEach(item => {
+          const key = item.member || 'Unknown Technician';
+          const prev = techMap.get(key) || { hours: 0, projectHours: 0, count: 0 };
+          const h = Number(item.hours) || 0;
+          prev.hours += h;
+          if (item.billable) prev.projectHours += h;
+          prev.count += 1;
+          techMap.set(key, prev);
+        });
+
+        const techRows = Array.from(techMap.entries())
+          .sort((a, b) => b[1].hours - a[1].hours)
+          .map(([tech, stats]) => ({
+            'AV Technician': tech,
+            'Total Hours': Number(stats.hours.toFixed(2)),
+            'Total Duration (HH:MM)': decimalHoursToHHMM(stats.hours),
+            'Project / Billable Hours': Number(stats.projectHours.toFixed(2)),
+            'Operational / Internal Hours': Number((stats.hours - stats.projectHours).toFixed(2)),
+            'Entry Count': stats.count,
+            '% of Team Time': totalHoursAll > 0 ? `${((stats.hours / totalHoursAll) * 100).toFixed(1)}%` : '0.0%'
+          }));
+
+        techRows.push({
+          'AV Technician': 'TOTAL',
+          'Total Hours': Number(totalHoursAll.toFixed(2)),
+          'Total Duration (HH:MM)': decimalHoursToHHMM(totalHoursAll),
+          'Project / Billable Hours': Number(listToExport.filter(i => i.billable).reduce((s, i) => s + (Number(i.hours) || 0), 0).toFixed(2)),
+          'Operational / Internal Hours': Number(listToExport.filter(i => !i.billable).reduce((s, i) => s + (Number(i.hours) || 0), 0).toFixed(2)),
+          'Entry Count': listToExport.length,
+          '% of Team Time': totalHoursAll > 0 ? '100.0%' : '0.0%'
+        });
+
+        return { entryRows, categoryRows, techRows };
+      }
+
+      function exportOfflineExcelXML(datasets, filename) {
+        function escapeXml(v) {
+          return String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function buildWorksheetXml(sheetName, rows) {
+          if (!rows || rows.length === 0) return '';
+          const headers = Object.keys(rows[0]);
+          const headerCells = headers
+            .map(h => `<Cell ss:StyleID="Header"><Data ss:Type="String">${escapeXml(h)}</Data></Cell>`)
+            .join('');
+
+          const dataRowsXml = rows.map((row, rIdx) => {
+            const isTotal = rIdx === rows.length - 1 && (row['AV Work Category'] === 'TOTAL' || row['AV Technician'] === 'TOTAL');
+            const styleAttr = isTotal ? ' ss:StyleID="Total"' : '';
+            const cells = headers.map(h => {
+              const val = row[h];
+              const isNum = typeof val === 'number' && !isNaN(val);
+              const type = isNum ? 'Number' : 'String';
+              return `<Cell${styleAttr}><Data ss:Type="${type}">${escapeXml(val)}</Data></Cell>`;
+            }).join('');
+            return `<Row>${cells}</Row>`;
+          }).join('\n');
+
+          return `
+            <Worksheet ss:Name="${escapeXml(sheetName)}">
+              <Table>
+                <Row>${headerCells}</Row>
+                ${dataRowsXml}
+              </Table>
+            </Worksheet>`;
+        }
+
+        const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Header">
+      <Font ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#1E293B" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="Total">
+      <Font ss:Bold="1"/>
+      <Interior ss:Color="#EEF2FF" ss:Pattern="Solid"/>
+    </Style>
+  </Styles>
+  ${buildWorksheetXml('Time Entries', datasets.entryRows)}
+  ${buildWorksheetXml('Summary by Category', datasets.categoryRows)}
+  ${buildWorksheetXml('Summary by Technician', datasets.techRows)}
+</Workbook>`;
+
+        const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        triggerDownload(blob, filename);
+      }
+
+      document.getElementById('btnExportExcel').addEventListener('click', () => {
+        const listToExport = selectedIds.size > 0
+          ? entries.filter(item => selectedIds.has(item.id))
+          : getFilteredEntries();
+
+        if (listToExport.length === 0) {
+          showToast('No entries available to export to Excel.', 'warning');
+          return;
+        }
+
+        const datasets = buildWorkbookDatasets(listToExport);
+        const dateStamp = getTodayISO();
+
+        // Use SheetJS (.xlsx) when online/cached; fallback to native multi-sheet SpreadsheetML (.xls) when completely offline
+        if (typeof window.XLSX !== 'undefined') {
+          try {
+            const wb = window.XLSX.utils.book_new();
+
+            const wsEntries = window.XLSX.utils.json_to_sheet(datasets.entryRows);
+            wsEntries['!cols'] = [
+              { wch: 12 }, // Date
+              { wch: 18 }, // Technician
+              { wch: 16 }, // Task / Ticket #
+              { wch: 16 }, // Room / Location
+              { wch: 32 }, // Work Category
+              { wch: 15 }, // Hours (Decimal)
+              { wch: 16 }, // Duration (HH:MM)
+              { wch: 22 }, // Billable / Project Type
+              { wch: 20 }, // ServiceNow Sync Status
+              { wch: 34 }, // ServiceNow Sys ID
+              { wch: 48 }  // Work Notes
+            ];
+
+            const wsCat = window.XLSX.utils.json_to_sheet(datasets.categoryRows);
+            wsCat['!cols'] = [
+              { wch: 36 },
+              { wch: 14 },
+              { wch: 20 },
+              { wch: 14 },
+              { wch: 16 }
+            ];
+
+            const wsTech = window.XLSX.utils.json_to_sheet(datasets.techRows);
+            wsTech['!cols'] = [
+              { wch: 22 },
+              { wch: 14 },
+              { wch: 20 },
+              { wch: 22 },
+              { wch: 24 },
+              { wch: 14 },
+              { wch: 16 }
+            ];
+
+            window.XLSX.utils.book_append_sheet(wb, wsEntries, 'Time Entries');
+            window.XLSX.utils.book_append_sheet(wb, wsCat, 'Summary by Category');
+            window.XLSX.utils.book_append_sheet(wb, wsTech, 'Summary by Technician');
+
+            window.XLSX.writeFile(wb, `AV_Time_Logs_${dateStamp}.xlsx`);
+            showToast(`Exported ${listToExport.length} entries to AV_Time_Logs_${dateStamp}.xlsx (3 worksheets).`, 'success');
+            return;
+          } catch (err) {
+            console.error('SheetJS export failed, falling back to offline SpreadsheetML', err);
+          }
+        }
+
+        // Offline Windows fallback
+        exportOfflineExcelXML(datasets, `AV_Time_Logs_${dateStamp}.xls`);
+        showToast(`Exported ${listToExport.length} entries to offline Excel workbook AV_Time_Logs_${dateStamp}.xls.`, 'success');
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const listToExport = selectedIds.size > 0
+          ? entries.filter(item => selectedIds.has(item.id))
+          : getFilteredEntries();
+
+        if (listToExport.length === 0) {
+          showToast('No entries available to export.', 'warning');
+          return;
+        }
+
+        // Headers aligned with ServiceNow Import Set / Transform Map conventions
+        const headers = [
+          'u_work_date',
+          'task',
+          'u_room_location',
+          'user',
+          'u_work_category',
+          'u_hours_decimal',
+          'time_worked',
+          'u_billable',
+          'comments',
+          'u_sync_status',
+          'u_servicenow_sys_id'
+        ];
+
+        const csvRows = [headers.join(',')];
+
+        listToExport.forEach(item => {
+          const row = [
+            item.date,
+            item.task,
+            item.room || '',
+            item.member,
+            item.category,
+            Number(item.hours).toFixed(2),
+            decimalToGlideDuration(item.hours),
+            item.billable ? 'true' : 'false',
+            item.notes,
+            item.syncStatus,
+            item.snSysId || ''
+          ].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`);
+          csvRows.push(row.join(','));
+        });
+
+        const blob = new Blob([csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        triggerDownload(blob, `servicenow-av-time-import-${getTodayISO()}.csv`);
+        showToast(`Exported ${listToExport.length} rows to Import Set CSV.`, 'success');
+      });
+
+      document.getElementById('btnBackupJson').addEventListener('click', () => {
+        const backupPayload = {
+          exportedAt: new Date().toISOString(),
+          app: 'TimeSync for ServiceNow',
+          version: '1.0',
+          entries: entries
+        };
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+        triggerDownload(blob, `timesync-backup-${getTodayISO()}.json`);
+        showToast('JSON backup downloaded.', 'success');
+      });
+
+      document.getElementById('btnRestoreJsonTrigger').addEventListener('click', () => {
+        document.getElementById('restoreJsonInput').click();
+      });
+
+      document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            const imported = Array.isArray(parsed) ? parsed : parsed.entries;
+            if (!Array.isArray(imported)) throw new Error('Invalid JSON structure.');
+
+            // Merge without duplicating existing IDs
+            const existingIds = new Set(entries.map(x => x.id));
+            let added = 0;
+            imported.forEach(item => {
+              if (item && item.task && item.hours) {
+                const entryId = item.id && !existingIds.has(item.id) ? item.id : generateId();
+                entries.push({
+                  id: entryId,
+                  date: item.date || getTodayISO(),
+                  member: item.member || 'AV Technician',
+                  task: String(item.task).toUpperCase(),
+                  room: item.room || '',
+                  category: item.category || DEFAULT_AV_CATEGORIES[0],
+                  hours: Number(item.hours) || 0.5,
+                  billable: Boolean(item.billable),
+                  notes: item.notes || '',
+                  syncStatus: item.syncStatus === 'synced' ? 'synced' : 'pending',
+                  snSysId: item.snSysId || null,
+                  syncedAt: item.syncedAt || null
+                });
+                added++;
+              }
+            });
+
+            saveEntries();
+            refreshAllViews();
+            showToast(`Restored ${added} time entries from JSON backup.`, 'success');
+          } catch (err) {
+            showToast('Failed to parse JSON backup file.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      /* ----------------------------------------------------------------------
+         LOAD SAMPLE AV DATA
+         ---------------------------------------------------------------------- */
+      document.getElementById('btnLoadSample').addEventListener('click', () => {
+        const today = getTodayISO();
+        const yesterdayDate = new Date(Date.now() - 86400000);
+        const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
+        const samples = [
+          {
+            id: generateId(),
+            date: today,
+            member: 'Alex Rivera',
+            task: 'INC0012345',
+            room: 'SCI-204',
+            category: 'Classroom Support / Break-Fix',
+            hours: 1.25,
+            billable: false,
+            notes: 'Urgent faculty call: replaced faulty HDMI wall plate transmitter and verified dual projector sync.',
+            syncStatus: 'pending',
+            snSysId: null,
+            syncedAt: null
+          },
+          {
+            id: generateId(),
+            date: today,
+            member: 'Jordan Taylor',
+            task: 'PRJ004512',
+            room: 'Lecture Hall A',
+            category: 'AV System Integration & Install',
+            hours: 4.00,
+            billable: true,
+            notes: 'Pulled shielded Cat6A HDBaseT lines, dressed 24U equipment rack, and mounted laser projector.',
+            syncStatus: 'pending',
+            snSysId: null,
+            syncedAt: null
+          },
+          {
+            id: generateId(),
+            date: today,
+            member: 'Priya Patel',
+            task: 'PRJ004512',
+            room: 'Lecture Hall A',
+            category: 'DSP / Control System Programming',
+            hours: 2.50,
+            billable: true,
+            notes: 'Configured Q-SYS Core 110f AEC microphone routing and deployed updated touch panel UI.',
+            syncStatus: 'synced',
+            snSysId: '8a4c91b2db3410104f9a7b82f39619a4',
+            syncedAt: new Date().toISOString()
+          },
+          {
+            id: generateId(),
+            date: yesterday,
+            member: 'Marcus Vance',
+            task: 'TASK002310',
+            room: 'ENG-101',
+            category: 'Preventive Maintenance & Room Checks',
+            hours: 1.50,
+            billable: false,
+            notes: 'Completed semester sweep: cleaned projector intake filters, updated Crestron firmware, tested Shure wireless mics.',
+            syncStatus: 'synced',
+            snSysId: '3f12d8e4db7410104f9a7b82f39619c1',
+            syncedAt: new Date(Date.now() - 86400000).toISOString()
+          },
+          {
+            id: generateId(),
+            date: yesterday,
+            member: 'Alex Rivera',
+            task: 'INC0012319',
+            room: 'Library 3B',
+            category: 'Live Event & Lecture Capture Support',
+            hours: 1.75,
+            billable: false,
+            notes: 'Configured Panopto multi-camera capture and hybrid Zoom Room audio bridge for Dean symposium.',
+            syncStatus: 'pending',
+            snSysId: null,
+            syncedAt: null
+          }
+        ];
+
+        entries = [...samples, ...entries];
+        saveEntries();
+        refreshAllViews();
+        showToast('Loaded 5 realistic AV classroom support & integration entries.', 'success');
+      });
+
+      /* ----------------------------------------------------------------------
+         CUSTOM WORK CATEGORY MANAGEMENT
+         ---------------------------------------------------------------------- */
+      document.getElementById('addCategoryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newCategoryInput');
+        const name = input.value.trim();
+        if (!name) return;
+
+        if (categories.some(c => c.toLowerCase() === name.toLowerCase())) {
+          showToast('That AV work category already exists.', 'warning');
+          return;
+        }
+
+        categories.push(name);
+        saveCategories();
+        renderCategoryControls();
+        input.value = '';
+        showToast(`Added AV category "${name}".`, 'success');
+      });
+
+      document.getElementById('btnResetCategories').addEventListener('click', () => {
+        categories = [...DEFAULT_AV_CATEGORIES];
+        saveCategories();
+        renderCategoryControls();
+        showToast('Restored default AV Classroom Support & Integration categories.', 'info');
+      });
+
+      /* ----------------------------------------------------------------------
+         SERVICENOW SETTINGS & TEST CONNECTION
+         ---------------------------------------------------------------------- */
+      function populateSettingsForm() {
+        document.getElementById('cfgDemoMode').checked = Boolean(settings.demoMode);
+        document.getElementById('cfgInstanceUrl').value = settings.instanceUrl || '';
+        document.getElementById('cfgTableType').value = settings.tableType || 'task_time_worked';
+        document.getElementById('cfgCustomTable').value = settings.customTable || '';
+        document.getElementById('cfgUserMapping').value = settings.userMapping || '';
+        document.getElementById('cfgAuthType').value = settings.authType || 'basic';
+        document.getElementById('cfgUsername').value = settings.username || '';
+        document.getElementById('cfgPassword').value = settings.password || '';
+        document.getElementById('cfgBearerToken').value = settings.bearerToken || '';
+
+        toggleSettingsConditionalFields();
+        updateHeaderConnectionBadge();
+        updateLivePayloadPreview();
+      }
+
+      function toggleSettingsConditionalFields() {
+        const tableType = document.getElementById('cfgTableType').value;
+        document.getElementById('customTableGroup').style.display = tableType === 'custom' ? 'flex' : 'none';
+
+        const authType = document.getElementById('cfgAuthType').value;
+        document.getElementById('basicUserGroup').style.display = authType === 'basic' ? 'flex' : 'none';
+        document.getElementById('basicPassGroup').style.display = authType === 'basic' ? 'flex' : 'none';
+        document.getElementById('bearerTokenGroup').style.display = authType === 'bearer' ? 'flex' : 'none';
+      }
+
+      function updateHeaderConnectionBadge() {
+        const badge = document.getElementById('connStatusBadge');
+        const text = document.getElementById('connStatusText');
+
+        badge.className = 'status-badge';
+        if (settings.demoMode) {
+          badge.classList.add('demo');
+          text.textContent = 'Demo Simulation Mode';
+        } else if (settings.instanceUrl && settings.connectionVerified) {
+          badge.classList.add('connected');
+          text.textContent = 'Connected';
+        } else if (settings.instanceUrl) {
+          badge.classList.add('connected');
+          text.textContent = 'Configured';
+        } else {
+          badge.classList.add('disconnected');
+          text.textContent = 'Not Configured';
+        }
+      }
+
+      function updateLivePayloadPreview() {
+        const tempTableType = document.getElementById('cfgTableType').value;
+        const tempCustom = document.getElementById('cfgCustomTable').value.trim();
+        const tempUser = document.getElementById('cfgUserMapping').value.trim();
+
+        const savedTableType = settings.tableType;
+        const savedCustom = settings.customTable;
+        const savedUser = settings.userMapping;
+
+        settings.tableType = tempTableType;
+        settings.customTable = tempCustom;
+        settings.userMapping = tempUser;
+
+        const resolvedTable = getResolvedTableName();
+        document.getElementById('previewEndpointBadge').textContent = `POST /api/now/table/${resolvedTable}`;
+
+        const sampleEntry = {
+          date: getTodayISO(),
+          member: 'Alex Rivera',
+          task: 'INC0012345',
+          room: 'SCI-204',
+          category: categories[0] || 'Classroom Support / Break-Fix',
+          hours: 1.5,
+          billable: true,
+          notes: 'Replaced faulty HDMI wall plate transmitter and tested dual projector routing.'
+        };
+
+        document.getElementById('payloadPreviewCode').textContent = JSON.stringify(
+          buildServiceNowPayload(sampleEntry),
+          null,
+          2
+        );
+
+        // Restore actual saved settings until user clicks Save
+        settings.tableType = savedTableType;
+        settings.customTable = savedCustom;
+        settings.userMapping = savedUser;
+      }
+
+      ['cfgTableType', 'cfgAuthType'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          toggleSettingsConditionalFields();
+          updateLivePayloadPreview();
+        });
+      });
+
+      ['cfgCustomTable', 'cfgUserMapping'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLivePayloadPreview);
+      });
+
+      document.getElementById('cfgDemoMode').addEventListener('change', (e) => {
+        settings.demoMode = e.target.checked;
+        saveSettings();
+        updateHeaderConnectionBadge();
+        showToast(
+          settings.demoMode ? 'Demo Simulation Mode enabled.' : 'Demo Simulation Mode disabled.',
+          'info'
+        );
+      });
+
+      document.getElementById('snSettingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        settings.demoMode = document.getElementById('cfgDemoMode').checked;
+        settings.instanceUrl = document.getElementById('cfgInstanceUrl').value.trim().replace(/\/+$/, '');
+        settings.tableType = document.getElementById('cfgTableType').value;
+        settings.customTable = document.getElementById('cfgCustomTable').value.trim();
+        settings.userMapping = document.getElementById('cfgUserMapping').value.trim();
+        settings.authType = document.getElementById('cfgAuthType').value;
+        settings.username = document.getElementById('cfgUsername').value.trim();
+        settings.password = document.getElementById('cfgPassword').value;
+        settings.bearerToken = document.getElementById('cfgBearerToken').value.trim();
+
+        saveSettings();
+        updateHeaderConnectionBadge();
+        updateLivePayloadPreview();
+        showToast('ServiceNow API settings saved locally.', 'success');
+      });
+
+      document.getElementById('btnTestConnection').addEventListener('click', async () => {
+        const resultBox = document.getElementById('connectionTestResult');
+        const rawUrl = document.getElementById('cfgInstanceUrl').value.trim().replace(/\/+$/, '');
+
+        if (!rawUrl) {
+          resultBox.style.display = 'block';
+          resultBox.className = 'alert-box warning';
+          resultBox.innerHTML = '<strong>Missing URL:</strong> Please enter your ServiceNow Instance URL (e.g., <code>https://dev12345.service-now.com</code>) first.';
+          return;
+        }
+
+        // Temporarily apply current form auth values for testing
+        const tempSettings = {
+          authType: document.getElementById('cfgAuthType').value,
+          username: document.getElementById('cfgUsername').value.trim(),
+          password: document.getElementById('cfgPassword').value,
+          bearerToken: document.getElementById('cfgBearerToken').value.trim()
+        };
+
+        const authHeader = tempSettings.authType === 'bearer'
+          ? `Bearer ${tempSettings.bearerToken}`
+          : `Basic ${btoa(`${tempSettings.username}:${tempSettings.password}`)}`;
+
+        const testEndpoint = `${rawUrl}/api/now/table/sys_user?sysparm_limit=1&sysparm_fields=user_name,name`;
+
+        resultBox.style.display = 'block';
+        resultBox.className = 'alert-box info';
+        resultBox.innerHTML = `Testing connection to <code>${escapeHtml(testEndpoint)}</code>...`;
+
+        try {
+          const res = await fetch(testEndpoint, {
+            method: 'GET',
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': authHeader
+            }
+          });
+
+          if (res.ok) {
+            const json = await res.json();
+            const sampleUser = json.result && json.result[0] ? json.result[0].user_name : 'Authenticated';
+            settings.instanceUrl = rawUrl;
+            settings.connectionVerified = true;
+            saveSettings();
+            updateHeaderConnectionBadge();
+
+            resultBox.className = 'alert-box success';
+            resultBox.innerHTML = `<strong>Connection Successful (HTTP ${res.status}):</strong> Authenticated with ServiceNow Table API (verified record access: <code>${escapeHtml(sampleUser)}</code>).`;
+          } else {
+            settings.connectionVerified = false;
+            saveSettings();
+            updateHeaderConnectionBadge();
+
+            resultBox.className = 'alert-box danger';
+            resultBox.innerHTML = `<strong>Authentication / API Error (HTTP ${res.status}):</strong> ServiceNow responded with status ${res.status}. Verify your credentials, roles (<code>rest_api_explorer</code> / <code>itil</code>), and instance URL.`;
+          }
+        } catch (err) {
+          settings.connectionVerified = false;
+          saveSettings();
+          updateHeaderConnectionBadge();
+
+          const currentOrigin = window.location.origin === 'null' ? 'file:// (local HTML file)' : window.location.origin;
+          resultBox.className = 'alert-box danger';
+          resultBox.innerHTML = `
+            <strong>Browser Network / CORS Error:</strong> The request was blocked before reaching ServiceNow or blocked by browser CORS policy.<br/><br/>
+            <strong>How to fix CORS in ServiceNow:</strong>
+            <ol style="margin-left:1.25rem; margin-top:0.35rem;">
+              <li>Log into ServiceNow and open <strong>System Web Services &gt; REST &gt; CORS Rules</strong>.</li>
+              <li>Create a rule for <strong>Table API</strong> allowing Domain: <code>${escapeHtml(currentOrigin)}</code> (or <code>*</code>).</li>
+              <li>Enable HTTP Methods <code>GET</code> and <code>POST</code>.</li>
+            </ol>
+            <div style="margin-top:0.5rem;"><em>Tip: You can also enable <strong>Simulate Sync (Demo Mode)</strong> above or use <strong>Export CSV (Import Set Ready)</strong> to upload directly into ServiceNow without CORS.</em></div>
+          `;
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         DOWNLOAD STANDALONE HTML APP FOR WINDOWS PC
+         ---------------------------------------------------------------------- */
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById('btnDownloadApp').addEventListener('click', () => {
+        const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        triggerDownload(blob, 'servicenow-time-tracker.html');
+        showToast('Downloaded standalone servicenow-time-tracker.html for offline/Windows use.', 'success');
+      });
+
+      /* ----------------------------------------------------------------------
+         INITIALIZATION
+         ---------------------------------------------------------------------- */
+      function refreshAllViews() {
+        renderCategoryControls();
+        renderKPIs();
+        renderTodayTable();
+        renderLogsTable();
+      }
+
+      loadState();
+      renderCategoryControls();
+
+      // Default manual entry date to today
+      document.getElementById('manDate').value = getTodayISO();
+
+      // Restore timer fields and start tick if running
+      restoreTimerFieldsToDOM();
+      updateTimerUI();
+      if (timerState.isRunning) {
+        startTimerTick();
+      }
+
+      // Initialize settings UI and tables
+      populateSettingsForm();
+      refreshAllViews();
+    })();
+  </script>
+
+</body></html>
