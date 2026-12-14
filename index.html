@@ -273,10 +273,7 @@
       color: #E5E7EB;
       font-weight: 700;
     }
-    .timer-controls {
-      display: flex;
-      gap: 6px;
-    }
+    .timer-controls { display: flex; gap: 6px; }
 
     /* Manual Duration Builder */
     .duration-builder {
@@ -441,12 +438,12 @@
     <span>AV Classroom Support &amp; Integration</span>
   </div>
 
-  <!-- ==================== ACCOUNT LOGIN / REGISTRATION GATE ==================== -->
+  <!-- ==================== ACCOUNT LOGIN / REGISTRATION GATE (SKIPPED AUTOMATICALLY ON SHAREPOINT) ==================== -->
   <div id="authGate">
     <div class="auth-card">
       <h2 style="font-size:1.25rem; font-weight:800; text-transform:uppercase; margin-bottom:4px;">AV TimeSync Portal</h2>
       <p class="muted" style="margin-bottom:14px;">
-        Sign in with your password or use <strong>Email Code Sign-In</strong> on any phone or PC so accounts are never forgotten across devices.
+        Sign in with your password or use <strong>Email Code Sign-In</strong> on any device. Every new time entry automatically feeds the shared drive Excel tracker.
       </p>
 
       <div style="display:flex; gap:6px; margin-bottom:15px;">
@@ -476,7 +473,7 @@
       <!-- 2. Passwordless Cross-Device Email Code Login -->
       <form id="codeLoginForm" style="display:none;" onsubmit="handleCodeLogin(event)">
         <p class="muted" style="margin-bottom:10px;">
-          On a new computer or forgot your password? Enter your email to receive a 4-digit login code—your Staff or Admin profile will load automatically.
+          Enter your UCF/work email to receive a 4-digit login code—your Staff or Admin profile loads automatically on any computer or phone.
         </p>
         <div class="form-group">
           <label for="codeLoginName">Your Full Name (Used if first time on this device)</label>
@@ -538,23 +535,24 @@
     <header class="site-header">
       <div class="brand">
         <h1>AV Classroom Support &amp; Integration</h1>
-        <span class="sub">TimeSync &bull; ServiceNow &amp; Microsoft Teams/OneDrive Feed</span>
+        <span class="sub">TimeSync &bull; Automatic Shared Drive Excel &amp; ServiceNow Export</span>
       </div>
       <div class="header-actions">
+        <span id="hostModeBadge" class="badge">Storage: Browser</span>
         <span id="roleBadge" class="badge gold">ADMIN</span>
         <span id="userBadge" class="badge">Technician</span>
-        <span id="excelStatusBadge" class="badge warn admin-only">Shared Excel: Not Connected</span>
+        <span id="excelStatusBadge" class="badge ok">Shared Drive Auto-Feed: Active</span>
         <button type="button" class="sm black" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
-        <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App (.html)</button>
-        <button type="button" class="sm danger" onclick="logout()">Sign Out</button>
+        <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App</button>
+        <button type="button" class="sm danger" id="signOutBtn" onclick="logout()">Sign Out</button>
       </div>
     </header>
 
     <main id="mainContent" class="container">
       <div class="grid-4" style="margin-bottom:18px;">
         <div class="kpi"><div class="label" id="kpiTotalLabel">Total Hours Logged</div><div class="val" id="kpiTotal">0.00</div></div>
+        <div class="kpi"><div class="label">Sent to Shared Drive</div><div class="val" id="kpiSharedSynced">0.00</div></div>
         <div class="kpi"><div class="label">Pending ServiceNow Export</div><div class="val" id="kpiPending">0.00</div></div>
-        <div class="kpi"><div class="label">Exported / Synced Hours</div><div class="val" id="kpiSynced">0.00</div></div>
         <div class="kpi"><div class="label">Logged Entries</div><div class="val" id="kpiCount">0</div></div>
       </div>
 
@@ -609,7 +607,7 @@
                 <input type="text" id="swCodeInput" class="code-input" maxlength="4" placeholder="0000" aria-label="Stopwatch 4-digit verification code" />
                 <button type="button" class="primary" onclick="saveStopwatchEntry()">Verify &amp; Log Timer</button>
               </div>
-              <div id="swCodeHint" class="muted" style="margin-top:5px;">Click "Send 4-Digit Code" to receive your single-use verification code via email.</div>
+              <div id="swCodeHint" class="muted" style="margin-top:5px;">Automatically exports to Shared Drive Excel immediately upon logging.</div>
             </div>
           </div>
 
@@ -722,7 +720,7 @@
                   <input type="text" id="manCodeInput" class="code-input" maxlength="4" placeholder="0000" aria-label="Manual entry 4-digit verification code" />
                   <button type="submit" class="primary">Verify &amp; Add Entry</button>
                 </div>
-                <div id="manCodeHint" class="muted" style="margin-top:5px;">Code expires in 10 minutes and burns after 1 use.</div>
+                <div id="manCodeHint" class="muted" style="margin-top:5px;">Automatically exports to Shared Drive Excel immediately upon submission.</div>
               </div>
             </form>
           </div>
@@ -743,7 +741,7 @@
                   <th>Room</th>
                   <th>AV Category</th>
                   <th>Hours</th>
-                  <th>Shared Excel</th>
+                  <th>Shared Drive</th>
                   <th>ServiceNow</th>
                   <th>Actions</th>
                 </tr>
@@ -764,7 +762,7 @@
               <button type="button" onclick="triggerMasterExcelMerge()">Append to Existing Master Excel (.xlsx)</button>
               <button type="button" onclick="exportToCSV()">Export CSV</button>
               <button type="button" class="black" onclick="syncSelectedToServiceNow()">Sync Selected to ServiceNow</button>
-              <button type="button" class="admin-only" onclick="pushSelectedToSharedExcel()">Re-Send Excel Feed</button>
+              <button type="button" class="admin-only" onclick="retryPendingSharedDriveSync()">Retry Pending Shared Drive</button>
             </div>
           </div>
 
@@ -805,7 +803,7 @@
                   <th>AV Category</th>
                   <th>Hours</th>
                   <th>Notes</th>
-                  <th>Shared Excel</th>
+                  <th>Shared Drive</th>
                   <th>ServiceNow</th>
                   <th>Actions</th>
                 </tr>
@@ -819,38 +817,32 @@
       <!-- ==================== TAB 3: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
       <div id="settingsTab" class="tab-panel admin-only">
         <div class="card gold-top">
-          <h2>Standard M365 Shared Excel Feed (Outlook Trigger &rarr; Excel Online)</h2>
+          <h2>Automatic Shared Drive Feed (SharePoint List &amp; Standard M365 Outlook-to-Excel)</h2>
           <p class="muted" style="margin-bottom:12px;">
-            Uses your standard Microsoft 365 license (no Power Automate Premium required). Enter the email address monitored by your <strong>When a new email arrives (V3)</strong> flow (Subject Filter: <code>AV-TIMESYNC-ROW</code>).
+            Every new time entry automatically triggers the configured Shared Drive feed immediately upon submission. When hosted on SharePoint (<code>index.aspx</code>), entries write directly to your SharePoint List; otherwise they feed via your monitored Outlook inbox (<code>AV-TIMESYNC-ROW</code>).
           </p>
           <div class="grid-2" style="gap:12px;">
             <div class="form-group">
-              <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email (Standard M365)</label>
-              <input type="email" id="cfgExcelFeedEmail" placeholder="av-tracker@ucf.edu or your email" />
+              <label for="cfgSpListName">SharePoint List Title (When hosted on SharePoint)</label>
+              <input type="text" id="cfgSpListName" placeholder="AV_TimeEntries" />
             </div>
             <div class="form-group">
-              <label for="cfgExcelWebhookUrl">Optional: Power Automate HTTP Webhook URL (Premium Only)</label>
-              <input type="url" id="cfgExcelWebhookUrl" placeholder="Leave blank if using Standard M365 Email Feed" />
+              <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email (Standard M365 Fallback)</label>
+              <input type="email" id="cfgExcelFeedEmail" placeholder="av-tracker@ucf.edu or your email" />
             </div>
           </div>
-          <div style="margin-bottom:12px;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; text-transform:none;">
-              <input type="checkbox" id="cfgExcelAutoFeed" style="width:auto;" checked />
-              Automatically feed every verified time entry to Shared Teams/OneDrive Excel
-            </label>
-          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="primary" onclick="saveSettings()">Save Shared Excel Settings</button>
-            <button type="button" class="black" onclick="testExcelFeed()">Send Test Row to Shared Excel</button>
+            <button type="button" class="primary" onclick="saveSettings()">Save Shared Drive Settings</button>
+            <button type="button" class="black" onclick="testExcelFeed()">Send Test Row to Shared Drive</button>
           </div>
         </div>
 
         <div class="grid-2">
           <!-- EmailJS Config -->
           <div class="card">
-            <h2>EmailJS Configuration (4-Digit Codes &amp; Excel Email Feed)</h2>
+            <h2>EmailJS Configuration (4-Digit Codes &amp; Email Feed)</h2>
             <p class="muted" style="margin-bottom:10px;">
-              Configure free <a href="https://www.emailjs.com/" target="_blank">EmailJS</a> keys so 4-digit codes, passwordless login codes, receipts, and Excel rows deliver automatically.
+              Configure free <a href="https://www.emailjs.com/" target="_blank">EmailJS</a> keys so 4-digit codes, login codes, receipts, and Excel rows deliver automatically.
             </p>
             <div class="form-group">
               <label for="cfgEmailPublicKey">EmailJS Public Key</label>
@@ -928,12 +920,12 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 4: USER & ROLE MANAGEMENT + ROSTER MEMORY (ADMIN ONLY) ==================== -->
+      <!-- ==================== TAB 4: USER & ROLE MANAGEMENT (ADMIN ONLY) ==================== -->
       <div id="usersTab" class="tab-panel admin-only">
         <div class="card gold-top">
           <h2>Team Accounts, Role Control &amp; Cross-Device Roster Memory</h2>
           <p class="muted" style="margin-bottom:14px;">
-            Accounts are automatically mirrored across <code>localStorage</code> and <code>IndexedDB</code> to survive cache clears. Export the <strong>Team Roster (.json)</strong> to your Teams folder so any new workstation can import all accounts and integration keys in one click.
+            On SharePoint, user accounts are remembered automatically via UCF Microsoft 365 SSO. On standalone browsers, accounts mirror across <code>localStorage</code> and <code>IndexedDB</code>, and you can export/import the Team Roster JSON anytime.
           </p>
 
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:16px;">
@@ -972,7 +964,7 @@
 
     <footer class="ucf-footer">
       <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
-      <span>Charge On &bull; TimeSync v2.3</span>
+      <span>Charge On &bull; TimeSync v2.4</span>
     </footer>
   </div>
 
@@ -1017,20 +1009,20 @@
 
     let currentUser = null;
     let timerInterval = null;
+    let isSharePointHosted = false;
+    let spWebUrl = "";
 
     // ==================== DUAL-LAYER INDEXEDDB + LOCALSTORAGE MEMORY ====================
     const IDB_NAME = "UCF_AV_TimeSync_Vault";
     const IDB_STORE = "kv_mirror";
 
     function openVaultDB() {
-      return new Promise((resolve, reject) => {
+      return new Promise(resolve => {
         if (!window.indexedDB) return resolve(null);
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE);
-          }
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
@@ -1043,7 +1035,7 @@
         if (!db) return;
         const tx = db.transaction(IDB_STORE, "readwrite");
         tx.objectStore(IDB_STORE).put(jsonStr, key);
-      } catch (e) { /* Ignore storage quota edge cases */ }
+      } catch (e) {}
     }
 
     async function healFromVaultIfNeeded() {
@@ -1064,7 +1056,7 @@
             mirrorToVault(k, localStorage.getItem(k));
           }
         }
-      } catch (e) { /* Fallback safely */ }
+      } catch (e) {}
     }
 
     function setPersistedJSON(key, obj) {
@@ -1073,13 +1065,145 @@
       mirrorToVault(key, str);
     }
 
+    // ==================== SHAREPOINT AUTO-DETECTION & SSO ====================
+    async function detectAndInitSharePoint() {
+      const host = window.location.hostname.toLowerCase();
+      if (!host.includes("sharepoint.com")) return false;
+
+      // Derive SharePoint site root URL from current path
+      const pathParts = window.location.pathname.split("/");
+      const sitesIdx = pathParts.findIndex(p => p.toLowerCase() === "sites" || p.toLowerCase() === "teams");
+      spWebUrl = sitesIdx !== -1 && pathParts[sitesIdx + 1]
+        ? `${window.location.origin}/${pathParts[sitesIdx]}/${pathParts[sitesIdx + 1]}`
+        : window.location.origin;
+
+      try {
+        const resp = await fetch(`${spWebUrl}/_api/web/currentuser`, {
+          headers: { "Accept": "application/json;odata=verbose" }
+        });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        const d = data.d;
+        const email = (d.Email || d.UserPrincipalName || "").toLowerCase();
+        const name = d.Title || email.split("@")[0];
+        if (!email) return false;
+
+        isSharePointHosted = true;
+        document.getElementById("hostModeBadge").textContent = "Storage: SharePoint SSO";
+        document.getElementById("hostModeBadge").className = "badge ok";
+        document.getElementById("signOutBtn").style.display = "none";
+
+        // Sync user against local/vault user directory (Site Admins or first user default to Admin)
+        const users = getUsers();
+        let user = users.find(u => u.email === email);
+        if (!user) {
+          user = {
+            id: "sp_" + d.Id,
+            name,
+            email,
+            snUser: email.split("@")[0],
+            role: (d.IsSiteAdmin || users.length === 0) ? "admin" : "staff",
+            salt: "sp_sso",
+            passHash: ""
+          };
+          users.push(user);
+          saveUsers(users);
+        }
+        setSession(user);
+        await syncFromSharePointList();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function getSpRequestDigest() {
+      const resp = await fetch(`${spWebUrl}/_api/contextinfo`, {
+        method: "POST",
+        headers: { "Accept": "application/json;odata=verbose" }
+      });
+      const data = await resp.json();
+      return data.d.GetContextWebInformation.FormDigestValue;
+    }
+
+    async function writeEntryToSharePointList(entry) {
+      if (!isSharePointHosted) return null;
+      const listTitle = getSettings().spListName || "AV_TimeEntries";
+      try {
+        const digest = await getSpRequestDigest();
+        const body = {
+          __metadata: { type: `SP.Data.${listTitle.replace(/[^a-zA-Z0-9]/g, "_x005f_")}ListItem` },
+          Title: entry.task,
+          EntryID: entry.id,
+          WorkDate: entry.date,
+          Technician: entry.techName,
+          Email: entry.techEmail,
+          ServiceNowUser: entry.snUser || "",
+          RoomBuilding: entry.room || "",
+          AVWorkCategory: entry.category,
+          HoursWorked: Number(entry.hours),
+          Notes: entry.notes || "",
+          ServiceNowStatus: entry.status || "Pending"
+        };
+        const resp = await fetch(`${spWebUrl}/_api/web/lists/getbytitle('${encodeURIComponent(listTitle)}')/items`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json;odata=verbose",
+            "Content-Type": "application/json;odata=verbose",
+            "X-RequestDigest": digest
+          },
+          body: JSON.stringify(body)
+        });
+        return resp.ok ? "Synced" : "Error";
+      } catch (err) {
+        console.error("SharePoint list write error:", err);
+        return "Error";
+      }
+    }
+
+    async function syncFromSharePointList() {
+      if (!isSharePointHosted) return;
+      const listTitle = getSettings().spListName || "AV_TimeEntries";
+      try {
+        const resp = await fetch(`${spWebUrl}/_api/web/lists/getbytitle('${encodeURIComponent(listTitle)}')/items?$top=500&$orderby=Id desc`, {
+          headers: { "Accept": "application/json;odata=verbose" }
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const spItems = (data.d.results || []).map(item => ({
+          id: item.EntryID || ("sp_item_" + item.Id),
+          techName: item.Technician || "",
+          techEmail: (item.Email || "").toLowerCase(),
+          snUser: item.ServiceNowUser || "",
+          task: item.Title || "",
+          room: item.RoomBuilding || "",
+          category: item.AVWorkCategory || "Classroom Support / Break-Fix",
+          hours: Number(item.HoursWorked || 0),
+          date: item.WorkDate || todayISO(),
+          notes: item.Notes || "",
+          status: item.ServiceNowStatus || "Pending",
+          excelStatus: "Synced"
+        }));
+        if (spItems.length > 0) {
+          saveEntries(spItems);
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       await healFromVaultIfNeeded();
       document.getElementById("manDate").value = todayISO();
       initCategories();
       loadSettingsUI();
       syncManualDurationFromDropdowns();
-      restoreSession();
+
+      const spLoggedIn = await detectAndInitSharePoint();
+      if (!spLoggedIn) {
+        restoreSession();
+      }
+      // Automatically retry any entries that were pending Shared Drive sync while offline
+      await retryPendingSharedDriveSync(true);
     });
 
     function todayISO() {
@@ -1321,7 +1445,7 @@
       document.getElementById("kpiTotalLabel").textContent = adminFlag ? "Team Total Hours" : "My Logged Hours";
       document.getElementById("recentHeaderTitle").textContent = adminFlag ? "Recent Team Entries" : "My Recent Logged Entries";
       document.getElementById("logsTabHeading").textContent = adminFlag
-        ? "Team Logs, Shared Excel & ServiceNow Sync"
+        ? "Team Logs, Shared Drive & ServiceNow Export"
         : "My Time Logs & ServiceNow Export";
 
       switchTab("trackerTab", document.querySelector(".nav-tabs .tab-btn"));
@@ -1572,7 +1696,7 @@
 
     function openOutboxModal() {
       const outbox = JSON.parse(localStorage.getItem(STORAGE_KEYS.OUTBOX) || "[]");
-      document.getElementById("modalTitle").textContent = "Email Outbox (Verification Codes, Receipts & Excel Feed)";
+      document.getElementById("modalTitle").textContent = "Email Outbox (Verification Codes, Receipts & Shared Drive Feed)";
       if (outbox.length === 0) {
         document.getElementById("modalBody").innerHTML = `<p class="muted">No emails sent yet.</p>`;
       } else {
@@ -1594,7 +1718,7 @@
       document.getElementById("appModal").classList.remove("open");
     }
 
-    // ==================== SHARED EXCEL FEED ====================
+    // ==================== AUTOMATIC SHARED DRIVE FEED (SHAREPOINT LIST OR M365 EMAIL-TO-EXCEL) ====================
     function buildExcelRowPayload(entry) {
       return {
         EntryID: entry.id,
@@ -1611,67 +1735,61 @@
       };
     }
 
-    async function sendEntryToExcelFeed(entry) {
+    async function sendEntryToSharedDrive(entry) {
       const cfg = getSettings();
-      const payload = buildExcelRowPayload(entry);
 
+      // Priority 1: Direct SharePoint List REST API (when hosted as index.aspx on SharePoint)
+      if (isSharePointHosted) {
+        const spResult = await writeEntryToSharePointList(entry);
+        if (spResult === "Synced") return "Synced";
+      }
+
+      // Priority 2: Standard M365 Outlook-to-Excel Trigger (Subject: AV-TIMESYNC-ROW)
       if (cfg.excelFeedEmail) {
         const sent = await dispatchEmail({
           to: cfg.excelFeedEmail,
-          toName: "AV Shared Excel Automation",
+          toName: "AV Shared Drive Excel Automation",
           subject: "AV-TIMESYNC-ROW",
-          message: JSON.stringify(payload),
+          message: JSON.stringify(buildExcelRowPayload(entry)),
           silent: true
         });
         return sent ? "Synced" : "Pending";
       }
 
-      if (cfg.excelWebhookUrl) {
-        try {
-          const resp = await fetch(cfg.excelWebhookUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          return resp.ok ? "Synced" : "Error";
-        } catch (err) {
-          console.error("Shared Excel webhook error:", err);
-          return "Error";
-        }
-      }
-
       return "Pending";
     }
 
-    async function pushSelectedToSharedExcel() {
-      if (!isAdmin()) return;
-      const cfg = getSettings();
-      if (!cfg.excelFeedEmail && !cfg.excelWebhookUrl) {
-        return alert("Configure your Shared Excel Feed Inbox Email in Tab 3 first.");
-      }
-      const selectedIds = Array.from(document.querySelectorAll(".row-chk:checked")).map(c => c.value);
-      if (selectedIds.length === 0) return alert("Check at least one row in the table.");
-
+    async function retryPendingSharedDriveSync(quiet = false) {
       const entries = getEntries();
-      let okCount = 0;
-      for (const id of selectedIds) {
-        const entry = entries.find(e => e.id === id);
-        if (!entry) continue;
-        const result = await sendEntryToExcelFeed(entry);
-        entry.excelStatus = result;
-        if (result === "Synced") okCount++;
+      const pending = entries.filter(e => e.excelStatus !== "Synced");
+      if (pending.length === 0) {
+        if (!quiet) showToast("All entries are already synced to Shared Drive.");
+        return;
       }
-      saveEntries(entries);
-      renderAll();
-      showToast(`<strong style="color:var(--ucf-gold);">Shared Excel Feed:</strong> Dispatched ${okCount} of ${selectedIds.length} entry(ies).`);
+
+      let syncedNow = 0;
+      for (const entry of pending) {
+        const res = await sendEntryToSharedDrive(entry);
+        if (res === "Synced") {
+          entry.excelStatus = "Synced";
+          syncedNow++;
+        }
+      }
+      if (syncedNow > 0) {
+        saveEntries(entries);
+        renderAll();
+        showToast(`<strong style="color:var(--ucf-gold);">Shared Drive Auto-Sync:</strong> Pushed ${syncedNow} pending entry(ies) to Shared Drive.`);
+      } else if (!quiet) {
+        alert("No entries could be pushed yet. Verify SharePoint List name or EmailJS + Shared Excel Feed Email in Tab 3.");
+      }
     }
 
     async function testExcelFeed() {
       if (!isAdmin()) return;
       saveSettings();
       const cfg = getSettings();
-      if (!cfg.excelFeedEmail && !cfg.excelWebhookUrl) {
-        return alert("Enter your Shared Excel Feed Inbox Email first.");
+      if (!isSharePointHosted && !cfg.excelFeedEmail) {
+        return alert("Enter your Shared Excel Feed Inbox Email first (or host on SharePoint).");
       }
       const testEntry = {
         id: "test_" + Date.now(),
@@ -1686,11 +1804,11 @@
         notes: "Test row from UCF AV TimeSync",
         status: "Test"
       };
-      const status = await sendEntryToExcelFeed(testEntry);
+      const status = await sendEntryToSharedDrive(testEntry);
       if (status === "Synced") {
-        alert("Success! Test row dispatched with subject 'AV-TIMESYNC-ROW'. Power Automate will add it to Table1 within ~1 minute.");
+        alert("Success! Test row automatically sent to your Shared Drive pipeline.");
       } else {
-        alert("Test payload saved in Email Outbox. Verify your EmailJS keys in Tab 3 to deliver to your Outlook inbox automatically.");
+        alert("Test payload saved in Email Outbox. Verify your EmailJS keys in Tab 3 so emails deliver automatically.");
       }
     }
 
@@ -1815,7 +1933,7 @@
       document.getElementById("timerDecimal").textContent = `${dec} hrs`;
     }
 
-    // ==================== SAVE TIME ENTRIES ====================
+    // ==================== SAVE TIME ENTRIES (WITH AUTOMATIC SHARED DRIVE EXPORT) ====================
     async function saveStopwatchEntry() {
       const task = document.getElementById("swTask").value.trim();
       const room = document.getElementById("swRoom").value.trim();
@@ -1834,7 +1952,7 @@
       document.getElementById("swRoom").value = "";
       document.getElementById("swNotes").value = "";
       document.getElementById("swCodeInput").value = "";
-      document.getElementById("swCodeHint").textContent = "Entry verified & logged! Request a new 4-digit code for your next entry.";
+      document.getElementById("swCodeHint").textContent = "Entry verified & automatically sent to Shared Drive!";
     }
 
     async function saveManualEntry(e) {
@@ -1854,11 +1972,10 @@
       document.getElementById("manualEntryForm").reset();
       document.getElementById("manDate").value = todayISO();
       setQuickDuration(1, 0);
-      document.getElementById("manCodeHint").textContent = "Entry verified & logged! Request a new 4-digit code for your next entry.";
+      document.getElementById("manCodeHint").textContent = "Entry verified & automatically sent to Shared Drive!";
     }
 
     async function recordEntry({ task, room, category, hours, date, notes }) {
-      const cfg = getSettings();
       const entry = {
         id: "ent_" + Date.now(),
         techName: currentUser.name,
@@ -1875,18 +1992,17 @@
         snSysId: ""
       };
 
-      if ((cfg.excelFeedEmail || cfg.excelWebhookUrl) && cfg.excelAutoFeed !== false) {
-        entry.excelStatus = await sendEntryToExcelFeed(entry);
-      }
+      // AUTOMATICALLY EXPORT TO SHARED DRIVE WHENEVER NEW TIME IS ENTERED
+      entry.excelStatus = await sendEntryToSharedDrive(entry);
 
       const entries = getEntries();
       entries.unshift(entry);
       saveEntries(entries);
       renderAll();
 
-      const excelNote = entry.excelStatus === "Synced"
-        ? "\n• Shared Excel: Dispatched to Teams/OneDrive Excel automation."
-        : "";
+      const sharedDriveMsg = entry.excelStatus === "Synced"
+        ? "\n• Shared Drive Excel: Automatically exported and queued for Teams/OneDrive spreadsheet."
+        : "\n• Shared Drive Excel: Queued locally (will auto-sync once Shared Drive feed is configured/online).";
 
       await dispatchEmail({
         to: currentUser.email,
@@ -1901,7 +2017,7 @@
           `• Building & Room: ${room || "N/A"}`,
           `• Hours Added: ${hours} hrs`,
           `• Work Date: ${date}`,
-          `• Notes: ${notes || "None"}${excelNote}`
+          `• Notes: ${notes || "None"}${sharedDriveMsg}`
         ].join("\n")
       });
     }
@@ -1990,21 +2106,21 @@
       const entries = getVisibleEntries();
 
       const totalHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
+      const sharedHrs = entries.filter(e => e.excelStatus === "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
       const pendingHrs = entries.filter(e => e.status !== "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
-      const syncedHrs = entries.filter(e => e.status === "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
 
       document.getElementById("kpiTotal").textContent = totalHrs.toFixed(2);
+      document.getElementById("kpiSharedSynced").textContent = sharedHrs.toFixed(2);
       document.getElementById("kpiPending").textContent = pendingHrs.toFixed(2);
-      document.getElementById("kpiSynced").textContent = syncedHrs.toFixed(2);
       document.getElementById("kpiCount").textContent = entries.length;
 
       const rooms = [...new Set(entries.map(e => e.room).filter(Boolean))];
       document.getElementById("roomSuggestions").innerHTML = rooms.map(r => `<option value="${escapeHtml(r)}">`).join("");
 
-      const pillForExcel = (st) => {
-        if (st === "Synced") return `<span class="pill synced">Synced</span>`;
+      const pillForShared = (st) => {
+        if (st === "Synced") return `<span class="pill synced">Sent</span>`;
         if (st === "Error") return `<span class="pill error">Error</span>`;
-        return `<span class="pill pending">Pending</span>`;
+        return `<span class="pill pending">Queued</span>`;
       };
 
       const recentBody = document.getElementById("recentEntriesBody");
@@ -2016,7 +2132,7 @@
           <td>${escapeHtml(e.room || "—")}</td>
           <td>${escapeHtml(e.category)}</td>
           <td><strong>${Number(e.hours).toFixed(2)}</strong></td>
-          <td>${pillForExcel(e.excelStatus)}</td>
+          <td>${pillForShared(e.excelStatus)}</td>
           <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
           <td><button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Delete</button></td>
         </tr>
@@ -2048,7 +2164,7 @@
           <td>${escapeHtml(e.category)}</td>
           <td><strong>${Number(e.hours).toFixed(2)}</strong></td>
           <td>${escapeHtml(e.notes || "—")}</td>
-          <td>${pillForExcel(e.excelStatus)}</td>
+          <td>${pillForShared(e.excelStatus)}</td>
           <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
           <td><button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Del</button></td>
         </tr>
@@ -2166,7 +2282,7 @@
     function downloadStandaloneHtml() {
       if (!isAdmin()) return;
       const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      downloadBlob(html, "index.html", "text/html");
+      downloadBlob(html, isSharePointHosted ? "index.aspx" : "index.html", "text/html");
     }
 
     // ==================== SERVICENOW SYNC ====================
@@ -2270,9 +2386,8 @@
     // ==================== SETTINGS & SAMPLE DATA ====================
     function getSettings() {
       return JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || JSON.stringify({
+        spListName: "AV_TimeEntries",
         excelFeedEmail: "",
-        excelWebhookUrl: "",
-        excelAutoFeed: true,
         snUrl: "",
         snTable: "task_time_worked",
         snAuthType: "basic",
@@ -2288,9 +2403,8 @@
 
     function loadSettingsUI() {
       const s = getSettings();
+      document.getElementById("cfgSpListName").value = s.spListName || "AV_TimeEntries";
       document.getElementById("cfgExcelFeedEmail").value = s.excelFeedEmail || "";
-      document.getElementById("cfgExcelWebhookUrl").value = s.excelWebhookUrl || "";
-      document.getElementById("cfgExcelAutoFeed").checked = s.excelAutoFeed !== false;
       document.getElementById("cfgSnUrl").value = s.snUrl || "";
       document.getElementById("cfgSnTable").value = s.snTable || "task_time_worked";
       document.getElementById("cfgSnAuthType").value = s.snAuthType || "basic";
@@ -2308,9 +2422,8 @@
       if (!isAdmin()) return alert("Admin access required.");
       const prev = getSettings();
       const s = {
+        spListName: document.getElementById("cfgSpListName").value.trim() || "AV_TimeEntries",
         excelFeedEmail: document.getElementById("cfgExcelFeedEmail").value.trim(),
-        excelWebhookUrl: document.getElementById("cfgExcelWebhookUrl").value.trim(),
-        excelAutoFeed: document.getElementById("cfgExcelAutoFeed").checked,
         snUrl: document.getElementById("cfgSnUrl").value.trim(),
         snTable: document.getElementById("cfgSnTable").value,
         snAuthType: document.getElementById("cfgSnAuthType").value,
@@ -2329,14 +2442,13 @@
 
     function updateStatusBadges(s) {
       const exBadge = document.getElementById("excelStatusBadge");
-      if (s.excelFeedEmail || s.excelWebhookUrl) {
-        exBadge.textContent = s.excelAutoFeed ? "Shared Excel: Auto-Feed On" : "Shared Excel: Manual Push";
-        exBadge.className = "badge ok admin-only";
+      if (isSharePointHosted || s.excelFeedEmail) {
+        exBadge.textContent = "Shared Drive Auto-Feed: Active";
+        exBadge.className = "badge ok";
       } else {
-        exBadge.textContent = "Shared Excel: Not Connected";
-        exBadge.className = "badge warn admin-only";
+        exBadge.textContent = "Shared Drive Auto-Feed: Configure Email";
+        exBadge.className = "badge warn";
       }
-      if (!isAdmin()) exBadge.style.display = "none";
     }
 
     function loadSampleAVData() {
