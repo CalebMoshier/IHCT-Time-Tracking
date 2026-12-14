@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket Calendar | UCF AV TimeSync</title>
+  <style>
+    :root {
+      --ucf-black: #000000;
+      --ucf-gold: #FFC904;
+      --ucf-gold-hover: #e5b400;
+      --ucf-metallic: #BA9B37;
+      --bg-page: #F4F5F7;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8F9FA;
+      --border: #D6D9DE;
+      --border-dark: #AEB4BE;
+      --text-primary: #111111;
+      --text-secondary: #4A4F55;
+      --success-bg: #E6F4EA;
+      --success-text: #137333;
+      --warn-bg: #FEF7E0;
+      --warn-text: #8A5300;
+      --danger-bg: #FCE8E6;
+      --danger-text: #C5221F;
+      --radius: 4px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--ucf-gold);
+      color: var(--ucf-black);
+      font-weight: 700;
+      padding: 10px 16px;
+      z-index: 999;
+    }
+    .skip-link:focus { left: 10px; top: 10px; }
+
+    .ucf-utility-bar {
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border-bottom: 1px solid #222222;
+      padding: 6px 24px;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ucf-utility-bar .ucf-tag {
+      color: var(--ucf-gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ucf-pegasus-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: var(--ucf-gold);
+      border-radius: 50%;
+    }
+
+    header.site-header {
+      background: #141414;
+      color: #FFFFFF;
+      border-bottom: 4px solid var(--ucf-gold);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .brand .sub {
+      font-size: 0.8rem;
+      color: var(--ucf-gold);
+      font-weight: 600;
+      display: block;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 3px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #262626;
+      border: 1px solid #444444;
+      color: #E5E7EB;
+    }
+    .badge.gold { background: var(--ucf-gold); color: var(--ucf-black); border-color: var(--ucf-gold); }
+    .badge.staff { background: #FFFFFF; color: var(--ucf-black); border-color: #FFFFFF; }
+    .badge.ok { background: #143622; color: #86EFAC; border-color: #22C55E; }
+    .badge.warn { background: #3B2B08; color: #FDE047; border-color: #EAB308; }
+
+    .container {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px;
+      flex: 1;
+    }
+
+    button, a.btn-link {
+      cursor: pointer;
+      border: 1px solid var(--border-dark);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover, a.btn-link:hover { background: #EAECEF; border-color: var(--ucf-black); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a.btn-link:focus-visible {
+      outline: 3px solid var(--ucf-gold);
+      outline-offset: 1px;
+    }
+    button.primary, a.btn-link.primary { background: var(--ucf-gold); border-color: var(--ucf-gold); color: var(--ucf-black); }
+    button.primary:hover, a.btn-link.primary:hover { background: var(--ucf-gold-hover); border-color: var(--ucf-black); }
+    button.black, a.btn-link.black { background: var(--ucf-black); border-color: var(--ucf-black); color: #FFFFFF; }
+    button.black:hover, a.btn-link.black:hover { background: #262626; }
+    button.danger { background: var(--danger-bg); border-color: #F28B82; color: var(--danger-text); }
+    button.danger:hover { background: #C5221F; color: #FFFFFF; }
+    button.sm, a.btn-link.sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    input, select, textarea {
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid var(--border-dark);
+      color: var(--text-primary);
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .form-group { margin-bottom: 12px; }
+
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 12px 15px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .kpi .label {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi .val { font-size: 1.55rem; font-weight: 800; margin-top: 2px; color: var(--ucf-black); }
+
+    /* Full-Page Calendar Styling */
+    .cal-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--bg-page);
+    }
+    .cal-month-heading {
+      font-size: 1.35rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ucf-black);
+      letter-spacing: 0.01em;
+    }
+    .cal-hint {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 2px solid var(--ucf-black);
+      border-left: 1px solid var(--border);
+    }
+    .cal-dow {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 9px 4px;
+      border-right: 1px solid #333333;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: 0.04em;
+    }
+    .cal-cell {
+      min-height: 118px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+      position: relative;
+    }
+    .cal-cell:hover {
+      background: #FFFDF0;
+      box-shadow: inset 0 0 0 2px var(--ucf-gold);
+    }
+    .cal-cell.empty {
+      background: var(--bg-subtle);
+      cursor: default;
+    }
+    .cal-cell.empty:hover {
+      background: var(--bg-subtle);
+      box-shadow: none;
+    }
+    .cal-cell.today {
+      background: #FFFBEB;
+    }
+    .cal-cell.today .cal-day-num {
+      background: var(--ucf-gold);
+      color: var(--ucf-black);
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+    .cal-day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .cal-hrs-badge {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+    .cal-add-hint {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      font-weight: 700;
+    }
+    .cal-cell:hover .cal-add-hint { opacity: 1; }
+
+    .cal-tickets {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+    .cal-ticket-chip {
+      font-size: 0.73rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--ucf-metallic);
+      border-radius: 2px;
+      padding: 2px 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    @media (max-width: 820px) {
+      .cal-cell { min-height: 82px; padding: 5px; }
+      .cal-ticket-chip { font-size: 0.66rem; }
+    }
+
+    /* Duration Builder inside Pop-up Modal */
+    .duration-builder {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ucf-metallic);
+      border-radius: var(--radius);
+      padding: 11px;
+      margin-bottom: 12px;
+    }
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .pill-btn {
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      background: #FFFFFF;
+      border: 1px solid var(--border-dark);
+      border-radius: 3px;
+    }
+    .pill-btn:hover { background: var(--ucf-gold); color: var(--ucf-black); border-color: var(--ucf-black); }
+    .duration-summary-bar {
+      margin-top: 7px;
+      padding: 6px 10px;
+      background: #FFFBEB;
+      border: 1px solid #FCD34D;
+      border-radius: 3px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--ucf-black);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Pop-up Ticket Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 150;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 6px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--bg-page);
+    }
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ucf-black);
+    }
+
+    .existing-day-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .existing-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+    .existing-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* Quick Auth Card (if opened before signing in on index.html) */
+    #authGate {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 450px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    #toastBanner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 430px;
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border: 1px solid var(--ucf-gold);
+      border-left: 6px solid var(--ucf-gold);
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      z-index: 250;
+      display: none;
+      font-size: 0.85rem;
+    }
+    .muted { color: var(--text-secondary); font-size: 0.81rem; }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .pill.synced { background: var(--success-bg); color: var(--success-text); }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
+
+    footer.ucf-footer {
+      background: var(--ucf-black);
+      color: #CCCCCC;
+      border-top: 4px solid var(--ucf-gold);
+      padding: 13px 24px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+  <div class="ucf-utility-bar">
+    <span class="ucf-tag"><span class="ucf-pegasus-dot"></span> University of Central Florida &bull; Learning Systems &amp; Technology</span>
+    <span>AV Classroom Support &amp; Integration</span>
+  </div>
+
+  <!-- ==================== QUICK SIGN-IN GATE (ONLY SHOWN IF NOT ALREADY SIGNED IN) ==================== -->
+  <div id="authGate" style="display:none;">
+    <div class="auth-card">
+      <h2 style="font-size:1.22rem; font-weight:800; text-transform:uppercase; margin-bottom:6px;">Sign In to Ticket Calendar</h2>
+      <p class="muted" style="margin-bottom:14px;">
+        Enter your name and UCF/work email to open the interactive ticket calendar, or return to the main portal.
+      </p>
+      <form onsubmit="handleQuickCalendarLogin(event)">
+        <div class="form-group">
+          <label for="calLoginName">Full Name *</label>
+          <input type="text" id="calLoginName" required placeholder="Jordan Rivera" />
+        </div>
+        <div class="form-group">
+          <label for="calLoginEmail">UCF / Work Email Address *</label>
+          <input type="email" id="calLoginEmail" required placeholder="jordan.rivera@ucf.edu" />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Open Ticket Calendar</button>
+        <a href="index.html" class="btn-link" style="width:100%; margin-top:8px;">&larr; Go to Main TimeSync Portal</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CALENDAR APPLICATION ==================== -->
+  <div id="mainApp" style="display:none;">
+    <header class="site-header">
+      <div class="brand">
+        <h1>AV Ticket Input Calendar</h1>
+        <span class="sub">Click Any Calendar Day to Add ServiceNow Tickets &amp; Auto-Feed Shared Excel</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn-link sm primary">&larr; Back to Main TimeSync</a>
+        <span id="roleBadge" class="badge gold">STAFF</span>
+        <span id="userBadge" class="badge">Technician</span>
+        <span id="excelStatusBadge" class="badge warn">Shared Drive Auto-Feed: Configure in Admin</span>
+      </div>
+    </header>
+
+    <main id="mainContent" class="container">
+      <!-- Monthly KPIs -->
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="kpi"><div class="label" id="kpiMonthLabel">Selected Month Hours</div><div class="val" id="kpiMonthHours">0.00</div></div>
+        <div class="kpi"><div class="label">Tickets Logged This Month</div><div class="val" id="kpiMonthTickets">0</div></div>
+        <div class="kpi"><div class="label">Active Days Worked</div><div class="val" id="kpiActiveDays">0</div></div>
+        <div class="kpi"><div class="label">All-Time Total Hours</div><div class="val" id="kpiAllTimeHours">0.00</div></div>
+      </div>
+
+      <!-- Full-Width Interactive Calendar Card -->
+      <div class="card">
+        <div class="cal-toolbar">
+          <div>
+            <div class="cal-month-heading" id="calMonthHeading">December 2026</div>
+            <div class="cal-hint">Click any date square below to pop up the ServiceNow ticket &amp; time entry form.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="sm" onclick="changeMonth(-1)">&larr; Previous Month</button>
+            <button type="button" class="sm black" onclick="jumpToToday()">Today</button>
+            <button type="button" class="sm" onclick="changeMonth(1)">Next Month &rarr;</button>
+            <button type="button" class="sm primary" onclick="openTicketModalForDate(todayISO())">+ Log Today's Ticket</button>
+          </div>
+        </div>
+
+        <div class="cal-grid" id="calendarGrid" role="grid" aria-label="Monthly Ticket Entry Calendar"></div>
+      </div>
+    </main>
+
+    <footer class="ucf-footer">
+      <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
+      <span>Charge On &bull; Calendar Ticket Entry</span>
+    </footer>
+  </div>
+
+  <!-- ==================== POP-UP TICKET INPUT MODAL ==================== -->
+  <div id="ticketModalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeTicketModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalDateHeading">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalDateHeading">Log Ticket for 2026-12-14</h2>
+          <span class="muted" id="modalDateSub">Fill out ticket details below—automatically syncs with Main TimeSync &amp; Shared Drive Excel.</span>
+        </div>
+        <button type="button" class="sm" onclick="closeTicketModal()">Close &times;</button>
+      </div>
+
+      <!-- Existing Tickets on This Clicked Date -->
+      <div id="existingDayContainer" class="existing-day-box" style="display:none;">
+        <div style="font-size:0.76rem; font-weight:800; text-transform:uppercase; color:var(--ucf-black); margin-bottom:6px;">
+          Already Logged on This Date:
+        </div>
+        <div id="existingDayList"></div>
+      </div>
+
+      <!-- Pop-Up Ticket Form -->
+      <form id="popupTicketForm" onsubmit="handlePopupTicketSubmit(event)">
+        <input type="hidden" id="modalWorkDate" />
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="popTask">ServiceNow Ticket / Task # *</label>
+            <input type="text" id="popTask" required placeholder="INC0010422 or NEW-TICKET" />
+          </div>
+          <div class="form-group">
+            <label for="popRoom">Building &amp; Room *</label>
+            <input type="text" id="popRoom" list="roomSuggestions" required placeholder="e.g., CB1-104, HPA-119" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="popCategory">AV Work Category *</label>
+          <select id="popCategory"></select>
+        </div>
+
+        <!-- Structured Duration Builder -->
+        <div class="duration-builder">
+          <label style="margin-bottom:5px;">Time Worked *</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <select id="popHourSelect" onchange="syncPopupDuration()" aria-label="Hours worked">
+                <option value="0">0 Hours</option>
+                <option value="1" selected>1 Hour</option>
+                <option value="2">2 Hours</option>
+                <option value="3">3 Hours</option>
+                <option value="4">4 Hours</option>
+                <option value="5">5 Hours</option>
+                <option value="6">6 Hours</option>
+                <option value="7">7 Hours</option>
+                <option value="8">8 Hours</option>
+                <option value="9">9 Hours</option>
+                <option value="10">10 Hours</option>
+                <option value="11">11 Hours</option>
+                <option value="12">12 Hours</option>
+              </select>
+            </div>
+            <div>
+              <select id="popMinSelect" onchange="syncPopupDuration()" aria-label="Minutes worked">
+                <option value="0" selected>00 Minutes</option>
+                <option value="5">05 Minutes (0.08h)</option>
+                <option value="10">10 Minutes (0.17h)</option>
+                <option value="15">15 Minutes (0.25h)</option>
+                <option value="20">20 Minutes (0.33h)</option>
+                <option value="30">30 Minutes (0.50h)</option>
+                <option value="40">40 Minutes (0.67h)</option>
+                <option value="45">45 Minutes (0.75h)</option>
+                <option value="50">50 Minutes (0.83h)</option>
+                <option value="55">55 Minutes (0.92h)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(0, 15)">15m</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(0, 30)">30m</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(0, 45)">45m</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(1, 0)">1h</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(1, 30)">1.5h</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(2, 0)">2h</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(3, 0)">3h</button>
+            <button type="button" class="pill-btn" onclick="setPopupQuickDuration(4, 0)">4h</button>
+          </div>
+
+          <div class="duration-summary-bar">
+            <span>Selected Duration:</span>
+            <span id="popDurationDisplay">1 hr 00 mins (1.00 hrs)</span>
+          </div>
+          <input type="hidden" id="popHours" value="1.00" />
+        </div>
+
+        <div class="form-group">
+          <label for="popNotes">Work Notes / Ticket Description</label>
+          <input type="text" id="popNotes" placeholder="Replaced faulty HDMI transmitter, tested Crestron touchpanel..." />
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; flex-wrap:wrap;">
+          <button type="button" onclick="closeTicketModal()">Cancel</button>
+          <button type="submit" class="black" name="actionMode" value="addAnother">Save &amp; Add Another on This Day</button>
+          <button type="submit" class="primary" name="actionMode" value="saveClose">Save Ticket &amp; Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <datalist id="roomSuggestions"></datalist>
+  <div id="toastBanner" role="status" aria-live="polite"></div>
+
+  <script>
+    const DEFAULT_AV_CATEGORIES = [
+      "Classroom Support / Break-Fix",
+      "AV System Integration & Install",
+      "Preventive Maintenance & Room Checks",
+      "DSP / Control System Programming",
+      "Equipment Repair & RMA",
+      "Live Event & Lecture Capture Support",
+      "System Design & Site Surveys",
+      "Inventory & Asset Management",
+      "Documentation, Training & Admin"
+    ];
+
+    // Exact same storage keys as index.html so data stays 100% synchronized
+    const STORAGE_KEYS = {
+      USERS: "ucf_av_users_v2",
+      SESSION: "ucf_av_session_v2",
+      ENTRIES: "ucf_av_entries_v2",
+      SETTINGS: "ucf_av_settings_v2",
+      CATEGORIES: "ucf_av_categories_v2",
+      OUTBOX: "ucf_av_outbox_v2"
+    };
+
+    const IDB_NAME = "UCF_AV_TimeSync_Vault";
+    const IDB_STORE = "kv_mirror";
+
+    let currentUser = null;
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+    let activeModalISO = "";
+
+    // ==================== INDEXEDDB + LOCALSTORAGE MIRROR ====================
+    function openVaultDB() {
+      return new Promise(resolve => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function mirrorToVault(key, jsonStr) {
+      try {
+        const db = await openVaultDB();
+        if (!db) return;
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(jsonStr, key);
+      } catch (e) {}
+    }
+
+    async function healFromVaultIfNeeded() {
+      try {
+        const db = await openVaultDB();
+        if (!db) return;
+        const keysToProtect = [STORAGE_KEYS.USERS, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.SETTINGS, STORAGE_KEYS.CATEGORIES, STORAGE_KEYS.SESSION];
+        for (const k of keysToProtect) {
+          if (!localStorage.getItem(k)) {
+            const val = await new Promise(res => {
+              const tx = db.transaction(IDB_STORE, "readonly");
+              const req = tx.objectStore(IDB_STORE).get(k);
+              req.onsuccess = () => res(req.result);
+              req.onerror = () => res(null);
+            });
+            if (val) localStorage.setItem(k, val);
+          } else {
+            mirrorToVault(k, localStorage.getItem(k));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function setPersistedJSON(key, obj) {
+      const str = JSON.stringify(obj);
+      localStorage.setItem(key, str);
+      mirrorToVault(key, str);
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await healFromVaultIfNeeded();
+      initCategories();
+      syncPopupDuration();
+
+      const saved = localStorage.getItem(STORAGE_KEYS.SESSION);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+        const latest = users.find(u => u.email === parsed.email);
+        activateSession(latest || parsed);
+      } else {
+        document.getElementById("authGate").style.display = "flex";
+      }
+    });
+
+    // Listen for changes made in index.html if both tabs are open
+    window.addEventListener("storage", () => {
+      if (currentUser) renderCalendarPage();
+    });
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.role === "admin";
+    }
+
+    function showToast(htmlMsg, duration = 5500) {
+      const el = document.getElementById("toastBanner");
+      el.innerHTML = htmlMsg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, duration);
+    }
+
+    function handleQuickCalendarLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById("calLoginName").value.trim();
+      const email = document.getElementById("calLoginEmail").value.trim().toLowerCase();
+      if (!name || !email) return;
+
+      const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+      let user = users.find(u => u.email === email);
+      if (!user) {
+        user = {
+          id: "u_" + Date.now(),
+          name,
+          email,
+          snUser: email.split("@")[0],
+          role: users.length === 0 ? "admin" : "staff",
+          salt: "quick",
+          passHash: ""
+        };
+        users.push(user);
+        setPersistedJSON(STORAGE_KEYS.USERS, users);
+      }
+      activateSession(user);
+    }
+
+    function activateSession(user) {
+      currentUser = { id: user.id, name: user.name, email: user.email, snUser: user.snUser, role: user.role || "staff" };
+      setPersistedJSON(STORAGE_KEYS.SESSION, currentUser);
+
+      document.getElementById("authGate").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+
+      const adminFlag = isAdmin();
+      const roleBadge = document.getElementById("roleBadge");
+      roleBadge.textContent = adminFlag ? "ADMIN ACCOUNT" : "STAFF ACCOUNT";
+      roleBadge.className = adminFlag ? "badge gold" : "badge staff";
+      document.getElementById("userBadge").textContent = `${currentUser.name} (${currentUser.email})`;
+
+      const cfg = getSettings();
+      const exBadge = document.getElementById("excelStatusBadge");
+      if (cfg.excelFeedEmail) {
+        exBadge.textContent = "Shared Drive Auto-Feed: Active";
+        exBadge.className = "badge ok";
+      } else {
+        exBadge.textContent = "Shared Drive Auto-Feed: Configure in Admin";
+        exBadge.className = "badge warn";
+      }
+
+      renderCalendarPage();
+    }
+
+    function getSettings() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || "{}");
+    }
+
+    function getEntries() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.ENTRIES) || "[]");
+    }
+
+    function getVisibleEntries() {
+      const all = getEntries();
+      if (isAdmin()) return all;
+      return all.filter(e => e.techEmail === currentUser.email);
+    }
+
+    function saveEntries(entries) {
+      setPersistedJSON(STORAGE_KEYS.ENTRIES, entries);
+    }
+
+    function initCategories() {
+      const cats = JSON.parse(localStorage.getItem(STORAGE_KEYS.CATEGORIES) || JSON.stringify(DEFAULT_AV_CATEGORIES));
+      document.getElementById("popCategory").innerHTML = cats
+        .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+        .join("");
+    }
+
+    // ==================== CALENDAR NAVIGATION & RENDERING ====================
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear -= 1;
+      } else if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear += 1;
+      }
+      renderCalendarPage();
+    }
+
+    function jumpToToday() {
+      const now = new Date();
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      renderCalendarPage();
+    }
+
+    function renderCalendarPage() {
+      if (!currentUser) return;
+      const entries = getVisibleEntries();
+
+      // Update Room Autocomplete Datalist
+      const rooms = [...new Set(entries.map(e => e.room).filter(Boolean))];
+      document.getElementById("roomSuggestions").innerHTML = rooms.map(r => `<option value="${escapeHtml(r)}">`).join("");
+
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const monthTitle = `${monthNames[viewMonth]} ${viewYear}`;
+      document.getElementById("calMonthHeading").textContent = monthTitle;
+      document.getElementById("kpiMonthLabel").textContent = `${monthNames[viewMonth]} Hours`;
+
+      const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+      const monthEntries = entries.filter(e => String(e.date || "").startsWith(prefix));
+      const monthHrs = monthEntries.reduce((s, e) => s + Number(e.hours || 0), 0);
+      const activeDays = new Set(monthEntries.map(e => e.date)).size;
+      const allTimeHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
+
+      document.getElementById("kpiMonthHours").textContent = monthHrs.toFixed(2);
+      document.getElementById("kpiMonthTickets").textContent = monthEntries.length;
+      document.getElementById("kpiActiveDays").textContent = activeDays;
+      document.getElementById("kpiAllTimeHours").textContent = allTimeHrs.toFixed(2);
+
+      // Group entries by ISO date
+      const byDate = {};
+      entries.forEach(e => {
+        if (!byDate[e.date]) byDate[e.date] = [];
+        byDate[e.date].push(e);
+      });
+
+      const firstDayIdx = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayStr = todayISO();
+
+      const dows = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+      for (let i = 0; i < firstDayIdx; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${prefix}-${String(day).padStart(2, "0")}`;
+        const dayItems = byDate[iso] || [];
+        const dayHrs = dayItems.reduce((s, e) => s + Number(e.hours || 0), 0);
+        const isToday = iso === todayStr;
+
+        const chips = dayItems.slice(0, 3).map(it =>
+          `<div class="cal-ticket-chip" title="${escapeHtml(it.task)} - ${escapeHtml(it.room || '')}">${escapeHtml(it.task)} (${Number(it.hours).toFixed(2)}h)</div>`
+        ).join("");
+        const moreBadge = dayItems.length > 3
+          ? `<div class="cal-ticket-chip" style="background:#FFFBEB;">+${dayItems.length - 3} more ticket(s)</div>`
+          : "";
+
+        html += `
+          <div class="cal-cell ${isToday ? 'today' : ''}" role="gridcell" tabindex="0"
+               onclick="openTicketModalForDate('${iso}')"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTicketModalForDate('${iso}');}">
+            <div class="cal-day-top">
+              <span class="cal-day-num">${day}</span>
+              ${dayHrs > 0
+                ? `<span class="cal-hrs-badge">${dayHrs.toFixed(2)} hrs</span>`
+                : `<span class="cal-add-hint">+ Add Ticket</span>`}
+            </div>
+            <div class="cal-tickets">${chips}${moreBadge}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById("calendarGrid").innerHTML = html;
+
+      // If modal is currently open, refresh its existing tickets list too
+      if (activeModalISO && document.getElementById("ticketModalBackdrop").classList.contains("open")) {
+        renderExistingTicketsInModal(activeModalISO);
+      }
+    }
+
+    // ==================== POP-UP TICKET MODAL ====================
+    function openTicketModalForDate(isoDate) {
+      activeModalISO = isoDate;
+      document.getElementById("modalWorkDate").value = isoDate;
+
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const niceDate = new Date(y, m - 1, d).toLocaleDateString("en-US", {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+      });
+      document.getElementById("modalDateHeading").textContent = `Log Ticket — ${niceDate}`;
+
+      renderExistingTicketsInModal(isoDate);
+      document.getElementById("ticketModalBackdrop").classList.add("open");
+      setTimeout(() => document.getElementById("popTask").focus(), 40);
+    }
+
+    function closeTicketModal() {
+      document.getElementById("ticketModalBackdrop").classList.remove("open");
+      activeModalISO = "";
+    }
+
+    function renderExistingTicketsInModal(isoDate) {
+      const dayItems = getVisibleEntries().filter(e => e.date === isoDate);
+      const box = document.getElementById("existingDayContainer");
+      const list = document.getElementById("existingDayList");
+
+      if (dayItems.length === 0) {
+        box.style.display = "none";
+        list.innerHTML = "";
+        return;
+      }
+
+      box.style.display = "block";
+      list.innerHTML = dayItems.map(item => `
+        <div class="existing-item">
+          <div>
+            <strong>${escapeHtml(item.task)}</strong> &bull; ${escapeHtml(item.room || "N/A")}
+            <span class="muted">(${escapeHtml(item.category)})</span>
+            ${item.notes ? `<div class="muted">${escapeHtml(item.notes)}</div>` : ""}
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; white-space:nowrap;">
+            <strong>${Number(item.hours).toFixed(2)} hrs</strong>
+            <span class="pill ${item.excelStatus === 'Synced' ? 'synced' : 'pending'}">${item.excelStatus === 'Synced' ? 'Sent' : 'Queued'}</span>
+            <button type="button" class="sm danger" onclick="deleteEntryFromModal('${item.id}')">Del</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function deleteEntryFromModal(id) {
+      const all = getEntries();
+      const target = all.find(e => e.id === id);
+      if (!target) return;
+      if (!isAdmin() && target.techEmail !== currentUser.email) {
+        return alert("Staff accounts can only delete their own entries.");
+      }
+      if (!confirm("Delete this ticket entry?")) return;
+      saveEntries(all.filter(e => e.id !== id));
+      renderCalendarPage();
+    }
+
+    function syncPopupDuration() {
+      const hrs = parseInt(document.getElementById("popHourSelect").value, 10) || 0;
+      const mins = parseInt(document.getElementById("popMinSelect").value, 10) || 0;
+      const totalDecimal = +(hrs + mins / 60).toFixed(2);
+      document.getElementById("popHours").value = totalDecimal.toFixed(2);
+      document.getElementById("popDurationDisplay").textContent =
+        `${hrs} hr ${String(mins).padStart(2, "0")} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    function setPopupQuickDuration(hrs, mins) {
+      document.getElementById("popHourSelect").value = String(hrs);
+      document.getElementById("popMinSelect").value = String(mins);
+      syncPopupDuration();
+    }
+
+    async function handlePopupTicketSubmit(e) {
+      e.preventDefault();
+      const submitter = e.submitter;
+      const mode = submitter ? submitter.value : "saveClose";
+
+      const date = document.getElementById("modalWorkDate").value;
+      const task = document.getElementById("popTask").value.trim();
+      const room = document.getElementById("popRoom").value.trim();
+      const category = document.getElementById("popCategory").value;
+      const hours = parseFloat(document.getElementById("popHours").value);
+      const notes = document.getElementById("popNotes").value.trim();
+
+      if (!task || !room) return alert("Enter both Ticket / Task # and Building & Room.");
+      if (!Number.isFinite(hours) || hours <= 0) return alert("Select a duration greater than 0 minutes.");
+
+      const entry = {
+        id: "ent_" + Date.now(),
+        techName: currentUser.name,
+        techEmail: currentUser.email,
+        snUser: currentUser.snUser,
+        task,
+        room,
+        category,
+        hours: +hours.toFixed(2),
+        date,
+        notes,
+        status: "Pending",
+        excelStatus: "Pending",
+        snSysId: ""
+      };
+
+      // Automatically send row to Shared Drive Excel feed
+      entry.excelStatus = await sendEntryToSharedDrive(entry);
+
+      const entries = getEntries();
+      entries.unshift(entry);
+      saveEntries(entries);
+
+      // Send technician receipt email
+      const sharedNote = entry.excelStatus === "Synced"
+        ? "\n• Shared Drive Excel: Automatically sent to Teams/OneDrive spreadsheet."
+        : "\n• Shared Drive Excel: Queued locally.";
+
+      await dispatchEmail({
+        to: currentUser.email,
+        toName: currentUser.name,
+        subject: `UCF AV Time Added: ${entry.hours} hrs on ${task} (${date})`,
+        message: [
+          `Hello ${currentUser.name},`,
+          ``,
+          `Confirmation that a ticket was logged via the UCF AV Ticket Calendar:`,
+          `• Ticket / Task: ${task}`,
+          `• AV Category: ${category}`,
+          `• Building & Room: ${room}`,
+          `• Hours Added: ${entry.hours} hrs`,
+          `• Work Date: ${date}`,
+          `• Notes: ${notes || "None"}${sharedNote}`
+        ].join("\n")
+      });
+
+      document.getElementById("popupTicketForm").reset();
+      document.getElementById("modalWorkDate").value = date;
+      setPopupQuickDuration(1, 0);
+      renderCalendarPage();
+
+      if (mode === "saveClose") {
+        closeTicketModal();
+      } else {
+        document.getElementById("popTask").focus();
+      }
+    }
+
+    // ==================== HTML-SAFE SHARED DRIVE & EMAIL DISPATCH ====================
+    function sanitizeJsonField(val) {
+      return String(val || "")
+        .replace(/[<>]/g, "")
+        .replace(/[\r\n\t]+/g, " ")
+        .trim();
+    }
+
+    function buildExcelRowPayload(entry) {
+      return {
+        EntryID: sanitizeJsonField(entry.id),
+        WorkDate: sanitizeJsonField(entry.date),
+        Technician: sanitizeJsonField(entry.techName),
+        Email: sanitizeJsonField(entry.techEmail),
+        ServiceNowUser: sanitizeJsonField(entry.snUser),
+        TaskTicket: sanitizeJsonField(entry.task),
+        RoomBuilding: sanitizeJsonField(entry.room),
+        AVWorkCategory: sanitizeJsonField(entry.category),
+        HoursWorked: Number(entry.hours) || 0,
+        Notes: sanitizeJsonField(entry.notes),
+        ServiceNowStatus: sanitizeJsonField(entry.status || "Pending")
+      };
+    }
+
+    async function sendEntryToSharedDrive(entry) {
+      const cfg = getSettings();
+      if (cfg.excelFeedEmail) {
+        const sent = await dispatchEmail({
+          to: cfg.excelFeedEmail,
+          toName: "AV Shared Drive Excel Automation",
+          subject: "AV-TIMESYNC-ROW",
+          message: JSON.stringify(buildExcelRowPayload(entry)),
+          silent: true
+        });
+        return sent ? "Synced" : "Pending";
+      }
+      return "Pending";
+    }
+
+    async function dispatchEmail({ to, toName, subject, message, silent = false }) {
+      const outbox = JSON.parse(localStorage.getItem(STORAGE_KEYS.OUTBOX) || "[]");
+      const settings = getSettings();
+      let deliveryStatus = "Simulated (Local Outbox)";
+      let ok = false;
+
+      if (settings.emailPublicKey && settings.emailServiceId && settings.emailTemplateId) {
+        try {
+          const resp = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              service_id: settings.emailServiceId,
+              template_id: settings.emailTemplateId,
+              user_id: settings.emailPublicKey,
+              template_params: {
+                to_email: to,
+                to_name: toName,
+                subject: subject,
+                message: message
+              }
+            })
+          });
+          ok = resp.ok;
+          deliveryStatus = resp.ok ? "Sent via EmailJS" : "EmailJS Error (Saved in Outbox)";
+        } catch {
+          deliveryStatus = "Offline Fallback (Saved in Outbox)";
+        }
+      }
+
+      outbox.unshift({
+        id: "mail_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        timestamp: new Date().toLocaleString(),
+        to,
+        subject,
+        message,
+        deliveryStatus
+      });
+      localStorage.setItem(STORAGE_KEYS.OUTBOX, JSON.stringify(outbox.slice(0, 50)));
+
+      if (!silent) {
+        showToast(`<strong style="color:var(--ucf-gold);">Ticket Logged (${deliveryStatus})</strong><br>${subject}`);
+      }
+      return ok;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
