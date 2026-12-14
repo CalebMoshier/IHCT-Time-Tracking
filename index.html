@@ -199,6 +199,7 @@
       color: var(--ucf-black);
     }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .grid-2-tight { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
     .form-group { margin-bottom: 11px; }
 
@@ -449,12 +450,12 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.7);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 100;
+      z-index: 120;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -464,9 +465,10 @@
       border-radius: var(--radius);
       max-width: 680px;
       width: 100%;
-      max-height: 88vh;
+      max-height: 90vh;
       overflow-y: auto;
       padding: 22px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
     }
     #toastBanner {
       position: fixed;
@@ -833,9 +835,9 @@
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
               <h2 style="margin:0; border:none; padding:0;" id="calSelectedDateTitle">Selected Date</h2>
-              <button type="button" class="sm primary" onclick="logTimeForSelectedCalendarDate()">+ Log Time for Date</button>
+              <button type="button" class="sm primary" onclick="openCalendarManualPopup()">+ Log Time for Date</button>
             </div>
-            <p class="muted" id="calSelectedSummary" style="margin-bottom:12px;">Click any day on the calendar to inspect or add time entries.</p>
+            <p class="muted" id="calSelectedSummary" style="margin-bottom:12px;">Click any day on the calendar to inspect or log time entries.</p>
             <div id="calDayEntriesList"></div>
           </div>
         </div>
@@ -1048,12 +1050,13 @@
 
     <footer class="ucf-footer">
       <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
-      <span>Charge On &bull; TimeSync v2.7</span>
+      <span>Charge On &bull; TimeSync v2.8</span>
     </footer>
   </div>
 
   <datalist id="roomSuggestions"></datalist>
 
+  <!-- ==================== EMAIL OUTBOX MODAL ==================== -->
   <div id="appModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1061,6 +1064,128 @@
         <button type="button" class="sm" onclick="closeModal()">Close</button>
       </div>
       <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CALENDAR VIEW MANUAL TIME ENTRY POPUP MODAL ==================== -->
+  <div id="calManualModal" class="modal-backdrop" onclick="if(event.target===this) closeCalendarManualPopup()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calModalHeading">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid var(--bg-page);">
+        <div>
+          <h2 id="calModalHeading" style="margin:0; border:none; padding:0;">Manual Time Entry</h2>
+          <span class="muted" id="calModalSub">Log ticket hours directly for this calendar date.</span>
+        </div>
+        <button type="button" class="sm" onclick="closeCalendarManualPopup()">Close &times;</button>
+      </div>
+
+      <form id="calManualEntryForm" onsubmit="saveCalendarPopupManualEntry(event)">
+        <div class="grid-2-tight">
+          <div class="form-group">
+            <label for="calPopTask">ServiceNow Ticket / Task # *</label>
+            <input type="text" id="calPopTask" required placeholder="INC0010519 or NEW-TICKET" />
+          </div>
+          <div class="form-group">
+            <label for="calPopRoom">Building &amp; Room *</label>
+            <input type="text" id="calPopRoom" list="roomSuggestions" required placeholder="e.g., ENG2-102" />
+          </div>
+        </div>
+
+        <div class="grid-2-tight">
+          <div class="form-group">
+            <label for="calPopCategory">AV Work Category *</label>
+            <select id="calPopCategory" class="category-select"></select>
+          </div>
+          <div class="form-group">
+            <label for="calPopDate">Work Date *</label>
+            <input type="date" id="calPopDate" required />
+          </div>
+        </div>
+
+        <div class="duration-builder">
+          <label style="margin-bottom:5px;">Time Worked (Pick Hours/Minutes, Quick Preset, or Start/End Time) *</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <select id="calPopHourSelect" onchange="syncCalPopupDurationFromDropdowns()" aria-label="Popup hours worked">
+                <option value="0">0 Hours</option>
+                <option value="1" selected>1 Hour</option>
+                <option value="2">2 Hours</option>
+                <option value="3">3 Hours</option>
+                <option value="4">4 Hours</option>
+                <option value="5">5 Hours</option>
+                <option value="6">6 Hours</option>
+                <option value="7">7 Hours</option>
+                <option value="8">8 Hours</option>
+                <option value="9">9 Hours</option>
+                <option value="10">10 Hours</option>
+                <option value="11">11 Hours</option>
+                <option value="12">12 Hours</option>
+              </select>
+            </div>
+            <div>
+              <select id="calPopMinSelect" onchange="syncCalPopupDurationFromDropdowns()" aria-label="Popup minutes worked">
+                <option value="0" selected>00 Minutes</option>
+                <option value="5">05 Minutes (0.08h)</option>
+                <option value="10">10 Minutes (0.17h)</option>
+                <option value="15">15 Minutes (0.25h)</option>
+                <option value="20">20 Minutes (0.33h)</option>
+                <option value="30">30 Minutes (0.50h)</option>
+                <option value="40">40 Minutes (0.67h)</option>
+                <option value="45">45 Minutes (0.75h)</option>
+                <option value="50">50 Minutes (0.83h)</option>
+                <option value="55">55 Minutes (0.92h)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(0, 15)">15m</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(0, 30)">30m</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(0, 45)">45m</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(1, 0)">1h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(1, 30)">1.5h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(2, 0)">2h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(3, 0)">3h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(4, 0)">4h</button>
+          </div>
+
+          <details style="margin-top:6px;">
+            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:var(--text-secondary);">
+              Calculate from Start &amp; End Clock Time
+            </summary>
+            <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-top:6px; align-items:end;">
+              <div>
+                <label style="font-size:0.72rem;">Start Time</label>
+                <input type="time" id="calCalcStartTime" value="09:00" />
+              </div>
+              <div>
+                <label style="font-size:0.72rem;">End Time</label>
+                <input type="time" id="calCalcEndTime" value="10:30" />
+              </div>
+              <button type="button" class="sm black" onclick="applyCalPopupClockRange()">Apply</button>
+            </div>
+          </details>
+
+          <div class="duration-summary-bar">
+            <span>Selected Duration:</span>
+            <span id="calPopDurationDisplay">1 hr 00 mins (1.00 hrs)</span>
+          </div>
+          <input type="hidden" id="calPopHours" value="1.00" />
+        </div>
+
+        <div class="form-group">
+          <label for="calPopNotes">Work Notes</label>
+          <input type="text" id="calPopNotes" placeholder="Configured Biamp Tesira DSP and calibrated ceiling mics" />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px; flex-wrap:wrap;">
+          <span class="muted">Automatically feeds Shared Drive Excel &amp; emails receipt.</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="closeCalendarManualPopup()">Cancel</button>
+            <button type="submit" class="black" name="submitAction" value="addAnother">Save &amp; Add Another</button>
+            <button type="submit" class="primary" name="submitAction" value="saveClose">Add Time Entry</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1155,6 +1280,7 @@
       initCategories();
       loadSettingsUI();
       syncManualDurationFromDropdowns();
+      syncCalPopupDurationFromDropdowns();
       restoreSession();
       await retryPendingSharedDriveSync(true);
     });
@@ -1179,7 +1305,7 @@
       el._t = setTimeout(() => { el.style.display = "none"; }, duration);
     }
 
-    // ==================== INTERACTIVE MONTHLY CALENDAR ====================
+    // ==================== INTERACTIVE MONTHLY CALENDAR & POPUP FORM ====================
     function changeCalendarMonth(delta) {
       calViewMonth += delta;
       if (calViewMonth < 0) {
@@ -1205,11 +1331,81 @@
       renderCalendar();
     }
 
-    function logTimeForSelectedCalendarDate() {
-      document.getElementById("manDate").value = calSelectedISO;
-      switchTab("trackerTab", document.getElementById("tabBtnTracker"));
-      document.getElementById("manTask").focus();
-      showToast(`Manual entry date set to <strong>${calSelectedISO}</strong>.`);
+    function openCalendarManualPopup() {
+      document.getElementById("calPopDate").value = calSelectedISO;
+      document.getElementById("calModalHeading").textContent = `Manual Time Entry — ${calSelectedISO}`;
+      syncCalPopupDurationFromDropdowns();
+      document.getElementById("calManualModal").classList.add("open");
+      setTimeout(() => document.getElementById("calPopTask").focus(), 40);
+    }
+
+    function closeCalendarManualPopup() {
+      document.getElementById("calManualModal").classList.remove("open");
+    }
+
+    function syncCalPopupDurationFromDropdowns() {
+      const hrs = parseInt(document.getElementById("calPopHourSelect").value, 10) || 0;
+      const mins = parseInt(document.getElementById("calPopMinSelect").value, 10) || 0;
+      const totalDecimal = +(hrs + mins / 60).toFixed(2);
+      document.getElementById("calPopHours").value = totalDecimal.toFixed(2);
+      const minStr = String(mins).padStart(2, "0");
+      document.getElementById("calPopDurationDisplay").textContent = `${hrs} hr ${minStr} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    function setCalPopupQuickDuration(hrs, mins) {
+      document.getElementById("calPopHourSelect").value = String(hrs);
+      document.getElementById("calPopMinSelect").value = String(mins);
+      syncCalPopupDurationFromDropdowns();
+    }
+
+    function applyCalPopupClockRange() {
+      const startStr = document.getElementById("calCalcStartTime").value;
+      const endStr = document.getElementById("calCalcEndTime").value;
+      if (!startStr || !endStr) return alert("Enter both Start Time and End Time.");
+
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+      if (diffMins <= 0) return alert("End Time must be later than Start Time.");
+
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      const totalDecimal = +(diffMins / 60).toFixed(2);
+
+      if (hrs <= 12) document.getElementById("calPopHourSelect").value = String(hrs);
+      const nearestMin = [0, 5, 10, 15, 20, 30, 40, 45, 50, 55].reduce((prev, curr) =>
+        Math.abs(curr - mins) < Math.abs(prev - mins) ? curr : prev
+      );
+      document.getElementById("calPopMinSelect").value = String(nearestMin);
+      document.getElementById("calPopHours").value = totalDecimal.toFixed(2);
+      document.getElementById("calPopDurationDisplay").textContent =
+        `${hrs} hr ${String(mins).padStart(2, "0")} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    async function saveCalendarPopupManualEntry(e) {
+      e.preventDefault();
+      const submitter = e.submitter;
+      const action = submitter ? submitter.value : "saveClose";
+
+      const task = document.getElementById("calPopTask").value.trim();
+      const room = document.getElementById("calPopRoom").value.trim();
+      const category = document.getElementById("calPopCategory").value;
+      const hours = parseFloat(document.getElementById("calPopHours").value);
+      const date = document.getElementById("calPopDate").value;
+      const notes = document.getElementById("calPopNotes").value.trim();
+
+      if (!Number.isFinite(hours) || hours <= 0) return alert("Please select a valid duration greater than 0 minutes.");
+
+      await recordEntry({ task, room, category, hours: +hours.toFixed(2), date, notes });
+      document.getElementById("calManualEntryForm").reset();
+      document.getElementById("calPopDate").value = date;
+      setCalPopupQuickDuration(1, 0);
+
+      if (action === "saveClose") {
+        closeCalendarManualPopup();
+      } else {
+        document.getElementById("calPopTask").focus();
+      }
     }
 
     function renderCalendar() {
@@ -1279,7 +1475,7 @@
         `${selItems.length} entry(ies) totaling ${selHrs.toFixed(2)} hrs on ${calSelectedISO}.`;
 
       document.getElementById("calDayEntriesList").innerHTML = selItems.length === 0
-        ? `<p class="muted">No hours logged on this date yet.</p>`
+        ? `<p class="muted">No hours logged on this date yet. Click <strong>+ Log Time for Date</strong> above to add one.</p>`
         : selItems.map(e => `
           <div style="border:1px solid var(--border); border-left:4px solid var(--ucf-gold); border-radius:4px; padding:10px; margin-bottom:8px; background:var(--bg-subtle);">
             <div style="display:flex; justify-content:space-between; font-weight:800; font-size:0.86rem;">
@@ -1292,7 +1488,7 @@
         `).join("");
     }
 
-    // ==================== MANUAL DURATION HELPERS ====================
+    // ==================== MANUAL DURATION HELPERS (TAB 1) ====================
     function syncManualDurationFromDropdowns() {
       const hrs = parseInt(document.getElementById("manHourSelect").value, 10) || 0;
       const mins = parseInt(document.getElementById("manMinSelect").value, 10) || 0;
