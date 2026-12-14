@@ -525,17 +525,33 @@
     <div class="auth-card">
       <h2 style="font-size:1.25rem; font-weight:800; text-transform:uppercase; margin-bottom:4px;">AV TimeSync Portal</h2>
       <p class="muted" style="margin-bottom:14px;">
-        Sign in with your account or use <strong>Quick Email Sign-In</strong> on any phone or PC. Every logged entry automatically feeds your Shared Drive Excel tracker.
+        Sign in with your account or use <strong>Quick Email Sign-In</strong> on any phone or PC. Every logged entry automatically feeds the shared team Excel tracker.
       </p>
 
       <div style="display:flex; gap:6px; margin-bottom:15px;">
-        <button type="button" id="showLoginBtn" class="black" style="flex:1;" onclick="toggleAuthMode('login')">Password Sign In</button>
-        <button type="button" id="showQuickLoginBtn" style="flex:1;" onclick="toggleAuthMode('quickLogin')">Quick Email Sign In</button>
+        <button type="button" id="showQuickLoginBtn" class="black" style="flex:1;" onclick="toggleAuthMode('quickLogin')">Quick Email Sign In</button>
+        <button type="button" id="showLoginBtn" style="flex:1;" onclick="toggleAuthMode('login')">Password Sign In</button>
         <button type="button" id="showRegBtn" style="flex:1;" onclick="toggleAuthMode('register')">Create Account</button>
       </div>
 
-      <!-- 1. Standard Password Login -->
-      <form id="loginForm" onsubmit="handleLogin(event)">
+      <!-- 1. Default Passwordless Cross-Device Quick Email Login -->
+      <form id="quickLoginForm" onsubmit="handleQuickEmailLogin(event)">
+        <p class="muted" style="margin-bottom:10px;">
+          Enter your name and UCF/work email below to sign in immediately on any phone, work PC, or home computer.
+        </p>
+        <div class="form-group">
+          <label for="quickLoginName">Full Name *</label>
+          <input type="text" id="quickLoginName" required placeholder="Jordan Rivera" />
+        </div>
+        <div class="form-group">
+          <label for="quickLoginEmail">UCF / Work Email Address *</label>
+          <input type="email" id="quickLoginEmail" required placeholder="jordan.rivera@ucf.edu" />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Continue to TimeSync</button>
+      </form>
+
+      <!-- 2. Standard Password Login -->
+      <form id="loginForm" style="display:none;" onsubmit="handleLogin(event)">
         <div class="form-group">
           <label for="loginEmail">UCF / Work Email Address</label>
           <input type="email" id="loginEmail" required placeholder="knight@ucf.edu" />
@@ -550,22 +566,6 @@
           <button type="button" class="sm" onclick="loginDemoAccount('staff')">Demo Staff Login</button>
           <button type="button" class="sm" onclick="loginDemoAccount('admin')">Demo Admin Login</button>
         </div>
-      </form>
-
-      <!-- 2. Passwordless Cross-Device Quick Email Login -->
-      <form id="quickLoginForm" style="display:none;" onsubmit="handleQuickEmailLogin(event)">
-        <p class="muted" style="margin-bottom:10px;">
-          On a new computer or phone? Enter your name and UCF/work email below to restore or start your Staff profile immediately without a password.
-        </p>
-        <div class="form-group">
-          <label for="quickLoginName">Full Name *</label>
-          <input type="text" id="quickLoginName" required placeholder="Jordan Rivera" />
-        </div>
-        <div class="form-group">
-          <label for="quickLoginEmail">UCF / Work Email Address *</label>
-          <input type="email" id="quickLoginEmail" required placeholder="jordan.rivera@ucf.edu" />
-        </div>
-        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Continue to TimeSync</button>
       </form>
 
       <!-- 3. Register Form -->
@@ -609,12 +609,12 @@
     <header class="site-header">
       <div class="brand">
         <h1>AV Classroom Support &amp; Integration</h1>
-        <span class="sub">TimeSync &bull; Two-Way Shared Drive Excel &amp; ServiceNow Export</span>
+        <span class="sub">TimeSync &bull; Automatic Shared Drive Excel &amp; ServiceNow Export</span>
       </div>
       <div class="header-actions">
         <span id="roleBadge" class="badge gold">ADMIN</span>
         <span id="userBadge" class="badge">Technician</span>
-        <span id="excelStatusBadge" class="badge warn">Shared Drive Auto-Feed: Configure Email</span>
+        <span id="excelStatusBadge" class="badge ok">Shared Drive Auto-Feed: Active</span>
         <button type="button" class="sm primary" onclick="triggerSharedExcelBackfeed()">Sync from Shared Excel (.xlsx)</button>
         <button type="button" class="sm black" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
         <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App</button>
@@ -916,43 +916,42 @@
       <!-- ==================== TAB 4: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
       <div id="settingsTab" class="tab-panel admin-only">
         <div class="card gold-top">
-          <h2>Two-Way Shared Drive Excel Sync (Standard M365 Outlook-to-Excel &amp; Excel Backfeed)</h2>
+          <h2>Automatic Shared Drive Excel Feed (Pre-Configured for All Users)</h2>
           <p class="muted" style="margin-bottom:12px;">
-            <strong>Website &rarr; Excel:</strong> Every new entry automatically sends a JSON payload with subject <code>AV-TIMESYNC-ROW</code> to the inbox below.<br>
-            <strong>Excel &rarr; Website:</strong> Click <strong>Sync from Shared Excel (.xlsx)</strong> anytime to pull all rows from <code>AV_TimeSync_ServiceNow_Shared_Tracker.xlsx</code> back into the app (duplicates are skipped automatically by <code>EntryID</code>), or export a <code>data.json</code> snapshot to your GitHub repo so every device auto-loads it on startup.
+            These integration settings are built directly into the site so every technician automatically feeds <code>ca213459@ucf.edu</code> without having to configure anything manually.
           </p>
           <div class="form-group" style="max-width:480px;">
             <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email</label>
-            <input type="email" id="cfgExcelFeedEmail" placeholder="av-tracker@ucf.edu or your email" />
+            <input type="email" id="cfgExcelFeedEmail" placeholder="ca213459@ucf.edu" />
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="primary" onclick="saveSettings()">Save Shared Drive Settings</button>
             <button type="button" class="black" onclick="testExcelFeed()">Send Test Row to Shared Drive</button>
             <button type="button" onclick="triggerSharedExcelBackfeed()">Pull Rows from Shared Excel (.xlsx)</button>
             <button type="button" onclick="exportRepoSnapshotJson()">Export GitHub Auto-Load Snapshot (data.json)</button>
-            <button type="button" onclick="copySampleJsonForPowerAutomate()">Copy Sample JSON for Parse JSON</button>
+            <button type="button" onclick="resetToBuiltInDefaults()">Reset to Built-In Defaults</button>
           </div>
         </div>
 
         <div class="grid-2">
           <!-- EmailJS Config -->
           <div class="card">
-            <h2>EmailJS Configuration (Receipts &amp; Shared Drive Feed)</h2>
+            <h2>EmailJS Configuration (Pre-Configured)</h2>
             <p class="muted" style="margin-bottom:10px;">
-              Configure free <a href="https://www.emailjs.com/" target="_blank">EmailJS</a> keys so time receipts and Shared Drive Excel rows deliver automatically.
+              Pre-loaded for all team devices so time receipts and Shared Drive Excel rows deliver automatically.
             </p>
             <div class="form-group">
               <label for="cfgEmailPublicKey">EmailJS Public Key</label>
-              <input type="text" id="cfgEmailPublicKey" placeholder="Account > API Keys > Public Key" />
+              <input type="text" id="cfgEmailPublicKey" />
             </div>
             <div class="grid-2" style="gap:10px;">
               <div class="form-group">
                 <label for="cfgEmailServiceId">Service ID</label>
-                <input type="text" id="cfgEmailServiceId" placeholder="service_xxxxxxx" />
+                <input type="text" id="cfgEmailServiceId" />
               </div>
               <div class="form-group">
                 <label for="cfgEmailTemplateId">Template ID</label>
-                <input type="text" id="cfgEmailTemplateId" placeholder="template_xxxxxxx" />
+                <input type="text" id="cfgEmailTemplateId" />
               </div>
             </div>
             <button type="button" class="primary" onclick="saveSettings()">Save Email Settings</button>
@@ -1022,7 +1021,7 @@
         <div class="card gold-top">
           <h2>Team Accounts, Role Control &amp; Cross-Device Roster Memory</h2>
           <p class="muted" style="margin-bottom:14px;">
-            Accounts mirror automatically across <code>localStorage</code> and <code>IndexedDB</code> to survive routine cache clears. Export the <strong>Team Roster (.json)</strong> to your Teams folder so any new computer can load all accounts and integration settings in one click.
+            Accounts mirror automatically across <code>localStorage</code> and <code>IndexedDB</code> to survive routine cache clears. Export the <strong>Team Roster (.json)</strong> to your Teams folder if you also want to pre-populate user accounts on a new workstation.
           </p>
 
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:16px;">
@@ -1035,7 +1034,7 @@
             </div>
 
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="black" onclick="exportTeamRoster()">Export Team Roster &amp; Config (.json)</button>
+              <button type="button" class="black" onclick="exportTeamRoster()">Export Team Roster (.json)</button>
               <button type="button" onclick="document.getElementById('rosterImportInput').click()">Import Team Roster (.json)</button>
               <input type="file" id="rosterImportInput" accept=".json" style="display:none;" onchange="importTeamRoster(event)" />
             </div>
@@ -1061,7 +1060,7 @@
 
     <footer class="ucf-footer">
       <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
-      <span>Charge On &bull; TimeSync v2.9</span>
+      <span>Charge On &bull; TimeSync v3.0</span>
     </footer>
   </div>
 
@@ -1203,6 +1202,21 @@
   <div id="toastBanner" role="status" aria-live="polite"></div>
 
   <script>
+    // ==================== BUILT-IN TEAM CONFIGURATION (AUTO-LOADS FOR ALL USERS) ====================
+    const DEFAULT_APP_CONFIG = {
+      excelFeedEmail: "ca213459@ucf.edu",
+      emailPublicKey: "qz85VO4hsg5Y43zHV",
+      emailServiceId: "service_01ubrbj",
+      emailTemplateId: "template_tkv0dzm",
+      snUrl: "",
+      snTable: "task_time_worked",
+      snAuthType: "basic",
+      snUser: "",
+      snPass: "",
+      snDemoMode: true,
+      adminPasscode: "UCF-AV-ADMIN"
+    };
+
     const DEFAULT_AV_CATEGORIES = [
       "Classroom Support / Break-Fix",
       "AV System Integration & Install",
@@ -1286,6 +1300,8 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       await healFromVaultIfNeeded();
+      // Ensure built-in defaults are persisted immediately on every device
+      setPersistedJSON(STORAGE_KEYS.SETTINGS, getSettings());
       await autoLoadRepoSnapshot();
       document.getElementById("manDate").value = todayISO();
       calSelectedISO = todayISO();
@@ -1377,7 +1393,6 @@
         added++;
       });
 
-      // Sort newest WorkDate first
       existing.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       saveEntries(existing);
       return { added, updated };
@@ -1386,7 +1401,6 @@
     function normalizeExcelDate(val) {
       if (!val) return todayISO();
       if (typeof val === "number") {
-        // Excel serial date conversion
         const utcDays = Math.floor(val - 25569);
         const d = new Date(utcDays * 86400 * 1000);
         if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
@@ -1438,9 +1452,7 @@
         if (rows.length > 0) {
           mergeImportedEntries(rows);
         }
-      } catch (e) {
-        // Optional data.json not present in repo; ignore silently
-      }
+      } catch (e) {}
     }
 
     function exportRepoSnapshotJson() {
@@ -1692,11 +1704,11 @@
     }
 
     function toggleAuthMode(mode) {
-      document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
       document.getElementById("quickLoginForm").style.display = mode === "quickLogin" ? "block" : "none";
+      document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
       document.getElementById("registerForm").style.display = mode === "register" ? "block" : "none";
-      document.getElementById("showLoginBtn").className = mode === "login" ? "black" : "";
       document.getElementById("showQuickLoginBtn").className = mode === "quickLogin" ? "black" : "";
+      document.getElementById("showLoginBtn").className = mode === "login" ? "black" : "";
       document.getElementById("showRegBtn").className = mode === "register" ? "black" : "";
     }
 
@@ -1725,7 +1737,7 @@
       if (users.length === 0) {
         role = "admin";
       } else if (role === "admin") {
-        const expectedPasscode = getSettings().adminPasscode || "UCF-AV-ADMIN";
+        const expectedPasscode = getSettings().adminPasscode || DEFAULT_APP_CONFIG.adminPasscode;
         if (adminKeyInput !== expectedPasscode) {
           alert("Invalid Admin Passcode. Choose 'Staff' or enter the valid Admin Passcode.");
           return;
@@ -2059,24 +2071,6 @@
       };
     }
 
-    function copySampleJsonForPowerAutomate() {
-      const sample = {
-        EntryID: "ent_1734181201",
-        WorkDate: "2026-12-14",
-        Technician: "Alex Morgan",
-        Email: "amorgan@ucf.edu",
-        ServiceNowUser: "amorgan",
-        TaskTicket: "INC0010422",
-        RoomBuilding: "CB1-104",
-        AVWorkCategory: "Classroom Support / Break-Fix",
-        HoursWorked: 1.25,
-        Notes: "Replaced failed DM-TX transmitter",
-        ServiceNowStatus: "Pending"
-      };
-      navigator.clipboard.writeText(JSON.stringify(sample, null, 2));
-      showToast("<strong style='color:var(--ucf-gold);'>Sample JSON Copied!</strong> Paste it into Power Automate &gt; Parse JSON &gt; Use sample payload.");
-    }
-
     async function sendEntryToSharedDrive(entry) {
       const cfg = getSettings();
       if (cfg.excelFeedEmail) {
@@ -2114,17 +2108,13 @@
         renderAll();
         showToast(`<strong style="color:var(--ucf-gold);">Shared Drive Auto-Sync:</strong> Sent ${syncedNow} pending entry(ies).`);
       } else if (!quiet) {
-        alert("No entries could be sent yet. Verify EmailJS keys and Shared Excel Feed Inbox Email in Tab 4.");
+        alert("No entries could be sent yet. Check internet connection or EmailJS status.");
       }
     }
 
     async function testExcelFeed() {
       if (!isAdmin()) return;
       saveSettings();
-      const cfg = getSettings();
-      if (!cfg.excelFeedEmail) {
-        return alert("Enter your Shared Excel Feed Inbox Email first.");
-      }
       const testEntry = {
         id: "test_" + Date.now(),
         date: todayISO(),
@@ -2142,7 +2132,7 @@
       if (status === "Synced") {
         alert("Success! Test row sent with subject 'AV-TIMESYNC-ROW'. Power Automate will add it to Table1 within ~1 minute.");
       } else {
-        alert("Test payload saved in Email Outbox. Verify your EmailJS keys in Tab 4 so emails deliver automatically.");
+        alert("Test payload saved in Email Outbox. Check internet connection or EmailJS quota.");
       }
     }
 
@@ -2711,36 +2701,37 @@
       }
     }
 
-    // ==================== SETTINGS & SAMPLE DATA ====================
+    // ==================== SETTINGS (AUTO-MERGED WITH BUILT-IN TEAM DEFAULTS) ====================
     function getSettings() {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || JSON.stringify({
-        excelFeedEmail: "",
-        snUrl: "",
-        snTable: "task_time_worked",
-        snAuthType: "basic",
-        snUser: "",
-        snPass: "",
-        snDemoMode: true,
-        emailPublicKey: "",
-        emailServiceId: "",
-        emailTemplateId: "",
-        adminPasscode: "UCF-AV-ADMIN"
-      }));
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || "{}");
+      return {
+        excelFeedEmail: saved.excelFeedEmail || DEFAULT_APP_CONFIG.excelFeedEmail,
+        emailPublicKey: saved.emailPublicKey || DEFAULT_APP_CONFIG.emailPublicKey,
+        emailServiceId: saved.emailServiceId || DEFAULT_APP_CONFIG.emailServiceId,
+        emailTemplateId: saved.emailTemplateId || DEFAULT_APP_CONFIG.emailTemplateId,
+        snUrl: saved.snUrl || DEFAULT_APP_CONFIG.snUrl,
+        snTable: saved.snTable || DEFAULT_APP_CONFIG.snTable,
+        snAuthType: saved.snAuthType || DEFAULT_APP_CONFIG.snAuthType,
+        snUser: saved.snUser || DEFAULT_APP_CONFIG.snUser,
+        snPass: saved.snPass || DEFAULT_APP_CONFIG.snPass,
+        snDemoMode: saved.snDemoMode !== undefined ? saved.snDemoMode : DEFAULT_APP_CONFIG.snDemoMode,
+        adminPasscode: saved.adminPasscode || DEFAULT_APP_CONFIG.adminPasscode
+      };
     }
 
     function loadSettingsUI() {
       const s = getSettings();
-      document.getElementById("cfgExcelFeedEmail").value = s.excelFeedEmail || "";
-      document.getElementById("cfgSnUrl").value = s.snUrl || "";
-      document.getElementById("cfgSnTable").value = s.snTable || "task_time_worked";
-      document.getElementById("cfgSnAuthType").value = s.snAuthType || "basic";
-      document.getElementById("cfgSnUser").value = s.snUser || "";
-      document.getElementById("cfgSnPass").value = s.snPass || "";
+      document.getElementById("cfgExcelFeedEmail").value = s.excelFeedEmail;
+      document.getElementById("cfgSnUrl").value = s.snUrl;
+      document.getElementById("cfgSnTable").value = s.snTable;
+      document.getElementById("cfgSnAuthType").value = s.snAuthType;
+      document.getElementById("cfgSnUser").value = s.snUser;
+      document.getElementById("cfgSnPass").value = s.snPass;
       document.getElementById("cfgSnDemoMode").checked = s.snDemoMode !== false;
-      document.getElementById("cfgEmailPublicKey").value = s.emailPublicKey || "";
-      document.getElementById("cfgEmailServiceId").value = s.emailServiceId || "";
-      document.getElementById("cfgEmailTemplateId").value = s.emailTemplateId || "";
-      document.getElementById("cfgAdminPasscode").value = s.adminPasscode || "UCF-AV-ADMIN";
+      document.getElementById("cfgEmailPublicKey").value = s.emailPublicKey;
+      document.getElementById("cfgEmailServiceId").value = s.emailServiceId;
+      document.getElementById("cfgEmailTemplateId").value = s.emailTemplateId;
+      document.getElementById("cfgAdminPasscode").value = s.adminPasscode;
       updateStatusBadges(s);
     }
 
@@ -2748,21 +2739,28 @@
       if (!isAdmin()) return alert("Admin access required.");
       const prev = getSettings();
       const s = {
-        excelFeedEmail: document.getElementById("cfgExcelFeedEmail").value.trim(),
+        excelFeedEmail: document.getElementById("cfgExcelFeedEmail").value.trim() || DEFAULT_APP_CONFIG.excelFeedEmail,
         snUrl: document.getElementById("cfgSnUrl").value.trim(),
         snTable: document.getElementById("cfgSnTable").value,
         snAuthType: document.getElementById("cfgSnAuthType").value,
         snUser: document.getElementById("cfgSnUser").value.trim(),
         snPass: document.getElementById("cfgSnPass").value.trim(),
         snDemoMode: document.getElementById("cfgSnDemoMode").checked,
-        emailPublicKey: document.getElementById("cfgEmailPublicKey").value.trim(),
-        emailServiceId: document.getElementById("cfgEmailServiceId").value.trim(),
-        emailTemplateId: document.getElementById("cfgEmailTemplateId").value.trim(),
-        adminPasscode: prev.adminPasscode || "UCF-AV-ADMIN"
+        emailPublicKey: document.getElementById("cfgEmailPublicKey").value.trim() || DEFAULT_APP_CONFIG.emailPublicKey,
+        emailServiceId: document.getElementById("cfgEmailServiceId").value.trim() || DEFAULT_APP_CONFIG.emailServiceId,
+        emailTemplateId: document.getElementById("cfgEmailTemplateId").value.trim() || DEFAULT_APP_CONFIG.emailTemplateId,
+        adminPasscode: prev.adminPasscode || DEFAULT_APP_CONFIG.adminPasscode
       };
       setPersistedJSON(STORAGE_KEYS.SETTINGS, s);
       updateStatusBadges(s);
       showToast("Backend settings saved.");
+    }
+
+    function resetToBuiltInDefaults() {
+      if (!isAdmin()) return;
+      setPersistedJSON(STORAGE_KEYS.SETTINGS, { ...DEFAULT_APP_CONFIG });
+      loadSettingsUI();
+      showToast("Restored built-in team Shared Drive & EmailJS settings.");
     }
 
     function updateStatusBadges(s) {
