@@ -3,169 +3,380 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AV TimeSync for ServiceNow</title>
+  <title>AV Classroom Support &amp; Integration TimeSync | UCF</title>
   <!-- SheetJS for multi-sheet .xlsx export (includes automatic offline .xls fallback) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    /* ==========================================================================
+       UCF BRAND & INSTITUTIONAL WEB STRUCTURE TOKENS
+       UCF Black: #000000 | UCF Gold: #FFC904 | Metallic Gold: #BA9B37
+       ========================================================================== */
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #273549;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-dark: #0284c7;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --radius: 10px;
+      --ucf-black: #000000;
+      --ucf-gold: #FFC904;
+      --ucf-gold-hover: #e5b400;
+      --ucf-metallic: #BA9B37;
+      --bg-page: #F4F5F7;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8F9FA;
+      --border: #D6D9DE;
+      --border-dark: #AEB4BE;
+      --text-primary: #111111;
+      --text-secondary: #4A4F55;
+      --success-bg: #E6F4EA;
+      --success-text: #137333;
+      --warn-bg: #FEF7E0;
+      --warn-text: #8A5300;
+      --danger-bg: #FCE8E6;
+      --danger-text: #C5221F;
+      --radius: 4px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
       line-height: 1.5;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    /* Layout & Header */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+    /* Accessibility Skip Link (UCF Web Standard) */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--ucf-gold);
+      color: var(--ucf-black);
+      font-weight: 700;
+      padding: 10px 16px;
+      z-index: 999;
+    }
+    .skip-link:focus { left: 10px; top: 10px; }
+
+    /* UCF Institutional Top Utility Bar */
+    .ucf-utility-bar {
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border-bottom: 1px solid #222222;
+      padding: 6px 24px;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ucf-utility-bar .ucf-tag {
+      color: var(--ucf-gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ucf-pegasus-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: var(--ucf-gold);
+      border-radius: 50%;
+    }
+
+    /* Main Department Header */
+    header.site-header {
+      background: #141414;
+      color: #FFFFFF;
+      border-bottom: 4px solid var(--ucf-gold);
+      padding: 16px 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
+      gap: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--text); }
-    .brand span.sub { font-size: 0.78rem; color: var(--primary); display: block; }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .brand .sub {
+      font-size: 0.82rem;
+      color: var(--ucf-gold);
+      font-weight: 600;
+      display: block;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
 
     .badge {
       padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      border-radius: 3px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #262626;
+      border: 1px solid #444444;
+      color: #E5E7EB;
     }
-    .badge.ok { border-color: var(--success); color: var(--success); background: rgba(34,197,94,0.12); }
-    .badge.warn { border-color: var(--warning); color: var(--warning); background: rgba(245,158,11,0.12); }
+    .badge.gold {
+      background: var(--ucf-gold);
+      color: var(--ucf-black);
+      border-color: var(--ucf-gold);
+    }
+    .badge.staff {
+      background: #FFFFFF;
+      color: var(--ucf-black);
+      border-color: #FFFFFF;
+    }
+    .badge.ok {
+      background: #143622;
+      color: #86EFAC;
+      border-color: #22C55E;
+    }
+    .badge.warn {
+      background: #3B2B08;
+      color: #FDE047;
+      border-color: #EAB308;
+    }
 
-    .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
+    .container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 24px;
+      flex: 1;
+    }
 
-    /* Buttons & Inputs */
+    /* Buttons (UCF High-Contrast Accessible Style) */
     button {
       cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 7px;
+      border: 1px solid var(--border-dark);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      padding: 9px 15px;
+      border-radius: var(--radius);
       font-size: 0.86rem;
-      font-weight: 600;
-      transition: 0.15s ease;
+      font-weight: 700;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    button:hover { border-color: var(--primary); color: var(--primary); }
-    button.primary { background: var(--primary-dark); border-color: var(--primary); color: #fff; }
-    button.primary:hover { background: var(--primary); color: #0f172a; }
-    button.success { background: #15803d; border-color: var(--success); color: #fff; }
-    button.success:hover { background: var(--success); color: #0f172a; }
-    button.danger { background: rgba(239,68,68,0.15); border-color: var(--danger); color: #fca5a5; }
-    button.danger:hover { background: var(--danger); color: #fff; }
+    button:hover {
+      background: #EAECEF;
+      border-color: var(--ucf-black);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--ucf-gold);
+      outline-offset: 1px;
+    }
+    button.primary {
+      background: var(--ucf-gold);
+      border-color: var(--ucf-gold);
+      color: var(--ucf-black);
+    }
+    button.primary:hover {
+      background: var(--ucf-gold-hover);
+      border-color: var(--ucf-black);
+    }
+    button.black {
+      background: var(--ucf-black);
+      border-color: var(--ucf-black);
+      color: #FFFFFF;
+    }
+    button.black:hover {
+      background: #262626;
+    }
+    button.danger {
+      background: var(--danger-bg);
+      border-color: #F28B82;
+      color: var(--danger-text);
+    }
+    button.danger:hover {
+      background: #C5221F;
+      color: #FFFFFF;
+    }
     button.sm { padding: 5px 10px; font-size: 0.78rem; }
 
+    /* Form Controls */
     input, select, textarea {
       width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
+      background: #FFFFFF;
+      border: 1px solid var(--border-dark);
+      color: var(--text-primary);
       padding: 9px 11px;
-      border-radius: 7px;
-      font-size: 0.9rem;
+      border-radius: var(--radius);
+      font-size: 0.92rem;
       font-family: inherit;
-    }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
     }
     label {
       display: block;
       font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--muted);
+      font-weight: 700;
+      color: var(--text-primary);
       margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
     }
 
-    /* Cards & Grids */
+    /* Structural Cards & Grids */
     .card {
-      background: var(--surface);
+      background: var(--bg-card);
       border: 1px solid var(--border);
+      border-top: 3px solid var(--ucf-black);
       border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     }
-    .card h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--text); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
-    .form-group { margin-bottom: 12px; }
+    .card.gold-top { border-top-color: var(--ucf-gold); }
+    .card h2 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--bg-page);
+      color: var(--ucf-black);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .form-group { margin-bottom: 13px; }
 
     /* KPI Strip */
     .kpi {
-      background: var(--surface);
+      background: var(--bg-card);
       border: 1px solid var(--border);
+      border-left: 5px solid var(--ucf-gold);
       border-radius: var(--radius);
       padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
-    .kpi .label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 4px; color: var(--primary); }
+    .kpi .label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi .val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--ucf-black);
+    }
 
-    /* Tabs */
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-    .tab-btn.active { background: var(--primary-dark); border-color: var(--primary); color: #fff; }
+    /* Navigation Tabs (UCF Structured Bar) */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 10px 18px;
+      border-radius: 4px 4px 0 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: -2px;
+    }
+    .tab-btn:hover { background: #E9ECEF; color: var(--ucf-black); }
+    .tab-btn.active {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      border-color: var(--ucf-black);
+    }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
     /* Stopwatch */
     .timer-display {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 2.3rem;
-      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 2.35rem;
+      font-weight: 800;
       text-align: center;
       padding: 14px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--primary);
+      background: var(--ucf-black);
+      border-radius: var(--radius);
+      color: var(--ucf-gold);
       margin-bottom: 12px;
     }
-    .timer-sub { font-size: 0.85rem; color: var(--muted); display: block; margin-top: 2px; }
+    .timer-sub { font-size: 0.84rem; color: #FFFFFF; display: block; margin-top: 2px; font-weight: 600; }
+
+    /* Upgraded Manual Time Duration Builder */
+    .duration-builder {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ucf-metallic);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 13px;
+    }
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pill-btn {
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      background: #FFFFFF;
+      border: 1px solid var(--border-dark);
+      border-radius: 3px;
+    }
+    .pill-btn:hover {
+      background: var(--ucf-gold);
+      color: var(--ucf-black);
+      border-color: var(--ucf-black);
+    }
+    .duration-summary-bar {
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: #FFFBEB;
+      border: 1px solid #FCD34D;
+      border-radius: 3px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ucf-black);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
     /* 4-Digit Verification Box */
     .code-box {
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid var(--primary-dark);
-      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-dark);
+      border-left: 4px solid var(--ucf-black);
+      border-radius: var(--radius);
       padding: 12px;
       margin: 12px 0;
     }
     .code-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .code-input {
-      max-width: 130px;
+      max-width: 125px;
       text-align: center;
       font-size: 1.15rem;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: 6px;
       font-family: monospace;
     }
@@ -179,31 +390,41 @@
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
-    th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.45); }
-    tr:hover td { background: rgba(255,255,255,0.02); }
+    th {
+      color: #FFFFFF;
+      font-weight: 700;
+      background: var(--ucf-black);
+      text-transform: uppercase;
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+    }
+    tbody tr:nth-child(even) td { background: var(--bg-subtle); }
+    tbody tr:hover td { background: #FFFDF0; }
 
     /* Auth Gate Overlay */
     #authGate {
-      min-height: 100vh;
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 28px 16px;
     }
     .auth-card {
       width: 100%;
-      max-width: 440px;
-      background: var(--surface);
+      max-width: 470px;
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 26px;
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     }
 
     /* Modal & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(0, 0, 0, 0.68);
       display: none;
       align-items: center;
       justify-content: center;
@@ -212,131 +433,174 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface);
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      max-width: 640px;
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      max-width: 680px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
-      padding: 20px;
+      padding: 22px;
     }
     #toastBanner {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
+      bottom: 20px;
+      right: 20px;
       max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--primary);
-      border-left: 5px solid var(--primary);
-      padding: 12px 16px;
-      border-radius: 8px;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border: 1px solid var(--ucf-gold);
+      border-left: 6px solid var(--ucf-gold);
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
       z-index: 200;
       display: none;
       font-size: 0.86rem;
     }
-    .muted { color: var(--muted); font-size: 0.82rem; }
+    .muted { color: var(--text-secondary); font-size: 0.82rem; }
     .pill {
       display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
+      padding: 3px 8px;
+      border-radius: 3px;
       font-size: 0.74rem;
-      font-weight: 600;
-      background: var(--surface-2);
+      font-weight: 700;
+      text-transform: uppercase;
     }
-    .pill.synced { color: var(--success); border: 1px solid rgba(34,197,94,0.4); }
-    .pill.pending { color: var(--warning); border: 1px solid rgba(245,158,11,0.4); }
+    .pill.synced { background: var(--success-bg); color: var(--success-text); }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.error { background: var(--danger-bg); color: var(--danger-text); }
+
+    /* UCF Institutional Footer */
+    footer.ucf-footer {
+      background: var(--ucf-black);
+      color: #CCCCCC;
+      border-top: 4px solid var(--ucf-gold);
+      padding: 14px 24px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+  <!-- ==================== UCF INSTITUTIONAL UTILITY BAR ==================== -->
+  <div class="ucf-utility-bar">
+    <span class="ucf-tag"><span class="ucf-pegasus-dot"></span> University of Central Florida &bull; Learning Systems &amp; Technology</span>
+    <span>AV Classroom Support &amp; Integration</span>
+  </div>
 
   <!-- ==================== ACCOUNT LOGIN / REGISTRATION GATE ==================== -->
   <div id="authGate">
     <div class="auth-card">
-      <h2 style="margin-bottom:4px;">AV TimeSync for ServiceNow</h2>
-      <p class="muted" style="margin-bottom:16px;">Sign in or create an AV Technician account. Every new time entry requires a single-use 4-digit email verification code.</p>
+      <h2 style="font-size:1.3rem; font-weight:800; text-transform:uppercase; margin-bottom:4px;">AV TimeSync Portal</h2>
+      <p class="muted" style="margin-bottom:16px;">
+        Sign in with your <strong>Staff</strong> or <strong>Admin</strong> account. Staff accounts log time and export for ServiceNow; Admin accounts manage backend integrations and user roles.
+      </p>
 
       <div style="display:flex; gap:8px; margin-bottom:16px;">
-        <button type="button" id="showLoginBtn" class="primary" style="flex:1;" onclick="toggleAuthMode('login')">Sign In</button>
+        <button type="button" id="showLoginBtn" class="black" style="flex:1;" onclick="toggleAuthMode('login')">Sign In</button>
         <button type="button" id="showRegBtn" style="flex:1;" onclick="toggleAuthMode('register')">Create Account</button>
       </div>
 
       <!-- Login Form -->
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
-          <label>Work Email Address</label>
-          <input type="email" id="loginEmail" required placeholder="tech@university.edu" />
+          <label for="loginEmail">UCF / Work Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="knight@ucf.edu" />
         </div>
         <div class="form-group">
-          <label>Password</label>
+          <label for="loginPassword">Password</label>
           <input type="password" id="loginPassword" required placeholder="••••••••" />
         </div>
-        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Sign In</button>
-        <button type="button" style="width:100%; margin-top:8px;" onclick="loginDemoAccount()">Quick Demo Login (AV Tech)</button>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Sign In to TimeSync</button>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+          <button type="button" class="sm" onclick="loginDemoAccount('staff')">Demo Staff Login</button>
+          <button type="button" class="sm" onclick="loginDemoAccount('admin')">Demo Admin Login</button>
+        </div>
       </form>
 
       <!-- Register Form -->
       <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
         <div class="form-group">
-          <label>Full Name</label>
+          <label for="regName">Full Name</label>
           <input type="text" id="regName" required placeholder="Jordan Rivera" />
         </div>
         <div class="form-group">
-          <label>Email Address (Receives 4-Digit Codes & Time Receipts)</label>
-          <input type="email" id="regEmail" required placeholder="jrivera@university.edu" />
+          <label for="regEmail">UCF / Work Email Address</label>
+          <input type="email" id="regEmail" required placeholder="jordan.rivera@ucf.edu" />
         </div>
         <div class="form-group">
-          <label>ServiceNow User ID / Sys ID (Optional)</label>
-          <input type="text" id="regSnUser" placeholder="jrivera" />
+          <label for="regSnUser">ServiceNow User ID / NID (Optional)</label>
+          <input type="text" id="regSnUser" placeholder="jo123456" />
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label for="regRole">Account Tier</label>
+            <select id="regRole" onchange="toggleAdminKeyField()">
+              <option value="staff">Staff (Time Input &amp; ServiceNow Export)</option>
+              <option value="admin">Admin (Full Backend Access)</option>
+            </select>
+          </div>
+          <div class="form-group" id="adminKeyGroup" style="display:none;">
+            <label for="regAdminKey">Admin Passcode *</label>
+            <input type="password" id="regAdminKey" placeholder="Default: UCF-AV-ADMIN" />
+          </div>
         </div>
         <div class="form-group">
-          <label>Password (Min 6 characters)</label>
+          <label for="regPassword">Password (Min 6 characters)</label>
           <input type="password" id="regPassword" minlength="6" required placeholder="Create password" />
         </div>
-        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Create Account & Sign In</button>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Create Account &amp; Sign In</button>
+        <p class="muted" style="margin-top:8px;">Note: The very first account created on a device automatically unlocks Admin setup; subsequent Admin accounts require the Admin Passcode.</p>
       </form>
     </div>
   </div>
 
   <!-- ==================== MAIN APPLICATION ==================== -->
   <div id="mainApp" style="display:none;">
-    <header>
+    <header class="site-header">
       <div class="brand">
-        <div>
-          <h1>AV TimeSync for ServiceNow</h1>
-          <span class="sub">Classroom Support &amp; Integration Time Tracker</span>
-        </div>
+        <h1>AV Classroom Support &amp; Integration</h1>
+        <span class="sub">TimeSync &bull; ServiceNow &amp; Microsoft Teams/OneDrive Feed</span>
       </div>
       <div class="header-actions">
-        <span id="snStatusBadge" class="badge warn">ServiceNow: Demo Mode</span>
-        <span id="userBadge" class="badge">Tech</span>
-        <button type="button" class="sm" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
-        <button type="button" class="sm" onclick="downloadStandaloneHtml()">Download App (.html)</button>
+        <span id="roleBadge" class="badge gold">ADMIN</span>
+        <span id="userBadge" class="badge">Technician</span>
+        <span id="excelStatusBadge" class="badge warn admin-only">Shared Excel: Not Connected</span>
+        <button type="button" class="sm black" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
+        <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App (.html)</button>
         <button type="button" class="sm danger" onclick="logout()">Sign Out</button>
       </div>
     </header>
 
-    <div class="container">
+    <main id="mainContent" class="container">
       <!-- KPI Strip -->
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="kpi"><div class="label">Total Hours Logged</div><div class="val" id="kpiTotal">0.00</div></div>
-        <div class="kpi"><div class="label">Pending ServiceNow Sync</div><div class="val" id="kpiPending" style="color:var(--warning);">0.00</div></div>
-        <div class="kpi"><div class="label">Synced to ServiceNow</div><div class="val" id="kpiSynced" style="color:var(--success);">0.00</div></div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi"><div class="label" id="kpiTotalLabel">Total Hours Logged</div><div class="val" id="kpiTotal">0.00</div></div>
+        <div class="kpi"><div class="label">Pending ServiceNow Export</div><div class="val" id="kpiPending">0.00</div></div>
+        <div class="kpi"><div class="label">Exported / Synced Hours</div><div class="val" id="kpiSynced">0.00</div></div>
         <div class="kpi"><div class="label">Logged Entries</div><div class="val" id="kpiCount">0</div></div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('trackerTab', this)">1. Time Tracker</button>
-        <button class="tab-btn" onclick="switchTab('logsTab', this)">2. Team Logs, Excel &amp; ServiceNow Sync</button>
-        <button class="tab-btn" onclick="switchTab('settingsTab', this)">3. ServiceNow, Email &amp; AV Categories</button>
-      </div>
+      <!-- Navigation Tabs (Role-Filtered) -->
+      <nav class="nav-tabs" aria-label="Primary Application Sections">
+        <button class="tab-btn active" onclick="switchTab('trackerTab', this)">1. Time Input</button>
+        <button class="tab-btn" onclick="switchTab('logsTab', this)">2. Logs &amp; ServiceNow Export</button>
+        <button class="tab-btn admin-only" id="tabBtnBackend" onclick="switchTab('settingsTab', this)">3. Backend &amp; Integrations (Admin)</button>
+        <button class="tab-btn admin-only" id="tabBtnUsers" onclick="switchTab('usersTab', this)">4. User &amp; Role Management (Admin)</button>
+      </nav>
 
-      <!-- ==================== TAB 1: TIME TRACKER ==================== -->
+      <!-- ==================== TAB 1: TIME INPUT (STAFF + ADMIN) ==================== -->
       <div id="trackerTab" class="tab-panel active">
         <div class="grid-2">
-          <!-- Live Stopwatch Card -->
+          <!-- Live Classroom Stopwatch -->
           <div class="card">
             <h2>Live Classroom Stopwatch</h2>
             <div class="timer-display">
@@ -344,84 +608,154 @@
               <span class="timer-sub" id="timerDecimal">0.00 hrs</span>
             </div>
             <div style="display:flex; gap:8px; margin-bottom:14px;">
-              <button type="button" class="success" style="flex:1;" onclick="startTimer()">Start</button>
+              <button type="button" class="primary" style="flex:1;" onclick="startTimer()">Start Timer</button>
               <button type="button" style="flex:1;" onclick="pauseTimer()">Pause</button>
               <button type="button" class="danger" style="flex:1;" onclick="resetTimer()">Reset</button>
             </div>
 
-            <div class="grid-2">
+            <div class="grid-2" style="gap:10px;">
               <div class="form-group">
-                <label>ServiceNow Task / Ticket # *</label>
-                <input type="text" id="swTask" placeholder="INC0010422 or PRJ0041" />
+                <label for="swTask">ServiceNow Ticket / Task # *</label>
+                <input type="text" id="swTask" placeholder="INC0010422 or NEW-TICKET" />
               </div>
               <div class="form-group">
-                <label>Room / Building Location</label>
-                <input type="text" id="swRoom" list="roomSuggestions" placeholder="e.g., SCI-204, Hall A" />
+                <label for="swRoom">Building &amp; Room *</label>
+                <input type="text" id="swRoom" list="roomSuggestions" placeholder="e.g., CB1-104, HPA-119" />
               </div>
             </div>
             <div class="form-group">
-              <label>AV Work Category *</label>
+              <label for="swCategory">AV Work Category *</label>
               <select id="swCategory" class="category-select"></select>
             </div>
             <div class="form-group">
-              <label>Work Notes</label>
-              <input type="text" id="swNotes" placeholder="Replaced faulty HDMI switcher, tested Crestron touchpanel..." />
+              <label for="swNotes">Work Notes</label>
+              <input type="text" id="swNotes" placeholder="Replaced podium HDMI cable, tested Crestron touchpanel..." />
             </div>
 
-            <!-- 4-Digit Verification Block for Stopwatch -->
             <div class="code-box">
-              <label style="color:var(--primary);">4-Digit Email Verification Required to Log Entry</label>
+              <label style="color:var(--ucf-black);">4-Digit Email Verification Code *</label>
               <div class="code-row">
-                <button type="button" class="sm primary" onclick="sendVerificationCode('sw')">Send 4-Digit Code</button>
-                <input type="text" id="swCodeInput" class="code-input" maxlength="4" placeholder="0000" />
-                <button type="button" class="success" onclick="saveStopwatchEntry()">Verify &amp; Log Timer</button>
+                <button type="button" class="sm black" onclick="sendVerificationCode('sw')">Send 4-Digit Code</button>
+                <input type="text" id="swCodeInput" class="code-input" maxlength="4" placeholder="0000" aria-label="Stopwatch 4-digit verification code" />
+                <button type="button" class="primary" onclick="saveStopwatchEntry()">Verify &amp; Log Timer</button>
               </div>
-              <div id="swCodeHint" class="muted" style="margin-top:6px;">Click "Send 4-Digit Code" to receive your single-use code via email.</div>
+              <div id="swCodeHint" class="muted" style="margin-top:6px;">Click "Send 4-Digit Code" to receive your single-use verification code via email.</div>
             </div>
           </div>
 
-          <!-- Manual Time Entry Card -->
-          <div class="card">
+          <!-- Upgraded Manual Time Entry -->
+          <div class="card gold-top">
             <h2>Manual Time Entry</h2>
             <form id="manualEntryForm" onsubmit="saveManualEntry(event)">
-              <div class="grid-2">
+              <div class="grid-2" style="gap:10px;">
                 <div class="form-group">
-                  <label>ServiceNow Task / Ticket # *</label>
-                  <input type="text" id="manTask" required placeholder="INC0010519" />
+                  <label for="manTask">ServiceNow Ticket / Task # *</label>
+                  <input type="text" id="manTask" required placeholder="INC0010519 or NEW-TICKET" />
                 </div>
                 <div class="form-group">
-                  <label>Room / Building Location</label>
-                  <input type="text" id="manRoom" list="roomSuggestions" placeholder="e.g., LIB-101" />
+                  <label for="manRoom">Building &amp; Room *</label>
+                  <input type="text" id="manRoom" list="roomSuggestions" required placeholder="e.g., ENG2-102" />
                 </div>
               </div>
-              <div class="form-group">
-                <label>AV Work Category *</label>
-                <select id="manCategory" class="category-select"></select>
-              </div>
-              <div class="grid-2">
+
+              <div class="grid-2" style="gap:10px;">
                 <div class="form-group">
-                  <label>Duration (Decimal like 1.5 or HH:MM like 01:30) *</label>
-                  <input type="text" id="manHours" required placeholder="1.5 or 01:30" />
+                  <label for="manCategory">AV Work Category *</label>
+                  <select id="manCategory" class="category-select"></select>
                 </div>
                 <div class="form-group">
-                  <label>Work Date *</label>
+                  <label for="manDate">Work Date *</label>
                   <input type="date" id="manDate" required />
                 </div>
               </div>
+
+              <!-- Structured Duration Builder -->
+              <div class="duration-builder">
+                <label style="margin-bottom:6px;">Time Worked (Pick Hours/Minutes, Quick Preset, or Start/End Time) *</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div>
+                    <select id="manHourSelect" onchange="syncManualDurationFromDropdowns()" aria-label="Hours worked">
+                      <option value="0">0 Hours</option>
+                      <option value="1" selected>1 Hour</option>
+                      <option value="2">2 Hours</option>
+                      <option value="3">3 Hours</option>
+                      <option value="4">4 Hours</option>
+                      <option value="5">5 Hours</option>
+                      <option value="6">6 Hours</option>
+                      <option value="7">7 Hours</option>
+                      <option value="8">8 Hours</option>
+                      <option value="9">9 Hours</option>
+                      <option value="10">10 Hours</option>
+                      <option value="11">11 Hours</option>
+                      <option value="12">12 Hours</option>
+                    </select>
+                  </div>
+                  <div>
+                    <select id="manMinSelect" onchange="syncManualDurationFromDropdowns()" aria-label="Minutes worked">
+                      <option value="0" selected>00 Minutes</option>
+                      <option value="5">05 Minutes (0.08h)</option>
+                      <option value="10">10 Minutes (0.17h)</option>
+                      <option value="15">15 Minutes (0.25h)</option>
+                      <option value="20">20 Minutes (0.33h)</option>
+                      <option value="30">30 Minutes (0.50h)</option>
+                      <option value="40">40 Minutes (0.67h)</option>
+                      <option value="45">45 Minutes (0.75h)</option>
+                      <option value="50">50 Minutes (0.83h)</option>
+                      <option value="55">55 Minutes (0.92h)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Quick Duration Presets -->
+                <div class="quick-pills">
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(0, 15)">15m</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(0, 30)">30m</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(0, 45)">45m</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(1, 0)">1h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(1, 30)">1.5h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(2, 0)">2h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(3, 0)">3h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(4, 0)">4h</button>
+                </div>
+
+                <!-- Optional Start/End Time Calculator -->
+                <details style="margin-top:8px;">
+                  <summary style="cursor:pointer; font-size:0.78rem; font-weight:700; color:var(--text-secondary);">
+                    Calculate from Start &amp; End Clock Time
+                  </summary>
+                  <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-top:6px; align-items:end;">
+                    <div>
+                      <label style="font-size:0.72rem;">Start Time</label>
+                      <input type="time" id="calcStartTime" value="09:00" />
+                    </div>
+                    <div>
+                      <label style="font-size:0.72rem;">End Time</label>
+                      <input type="time" id="calcEndTime" value="10:30" />
+                    </div>
+                    <button type="button" class="sm black" onclick="applyClockRange()">Apply</button>
+                  </div>
+                </details>
+
+                <div class="duration-summary-bar">
+                  <span>Selected Duration:</span>
+                  <span id="manDurationDisplay">1 hr 00 mins (1.00 hrs)</span>
+                </div>
+                <input type="hidden" id="manHours" value="1.00" />
+              </div>
+
               <div class="form-group">
-                <label>Work Notes</label>
+                <label for="manNotes">Work Notes</label>
                 <input type="text" id="manNotes" placeholder="Configured Biamp Tesira DSP and calibrated ceiling mics" />
               </div>
 
-              <!-- 4-Digit Verification Block for Manual Entry -->
               <div class="code-box">
-                <label style="color:var(--primary);">4-Digit Email Verification Required to Log Entry</label>
+                <label style="color:var(--ucf-black);">4-Digit Email Verification Code *</label>
                 <div class="code-row">
-                  <button type="button" class="sm primary" onclick="sendVerificationCode('man')">Send 4-Digit Code</button>
-                  <input type="text" id="manCodeInput" class="code-input" maxlength="4" placeholder="0000" />
-                  <button type="submit" class="success">Verify &amp; Add Entry</button>
+                  <button type="button" class="sm black" onclick="sendVerificationCode('man')">Send 4-Digit Code</button>
+                  <input type="text" id="manCodeInput" class="code-input" maxlength="4" placeholder="0000" aria-label="Manual entry 4-digit verification code" />
+                  <button type="submit" class="primary">Verify &amp; Add Entry</button>
                 </div>
-                <div id="manCodeHint" class="muted" style="margin-top:6px;">Code expires in 10 minutes and burns immediately after 1 use.</div>
+                <div id="manCodeHint" class="muted" style="margin-top:6px;">Code expires in 10 minutes and burns after 1 use.</div>
               </div>
             </form>
           </div>
@@ -429,9 +763,9 @@
 
         <!-- Recent Entries Preview -->
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h2 style="margin:0;">Recent Logged Entries</h2>
-            <button type="button" class="sm" onclick="loadSampleAVData()">Load Sample AV Data</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; border:none; padding:0;" id="recentHeaderTitle">Recent Logged Entries</h2>
+            <button type="button" class="sm admin-only" onclick="loadSampleAVData()">Load Sample AV Data</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -439,11 +773,12 @@
                 <tr>
                   <th>Date</th>
                   <th>Technician</th>
-                  <th>Task / Ticket</th>
+                  <th>Ticket / Task</th>
                   <th>Room</th>
                   <th>AV Category</th>
                   <th>Hours</th>
-                  <th>Status</th>
+                  <th>Shared Excel</th>
+                  <th>ServiceNow</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -453,39 +788,39 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 2: TEAM LOGS, EXCEL & SERVICENOW SYNC ==================== -->
+      <!-- ==================== TAB 2: LOGS & SERVICENOW EXPORT (STAFF + ADMIN) ==================== -->
       <div id="logsTab" class="tab-panel">
         <div class="card">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-            <h2 style="margin:0;">Team Time Logs &amp; Export</h2>
+            <h2 style="margin:0; border:none; padding:0;" id="logsTabHeading">Time Logs &amp; ServiceNow Export</h2>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button type="button" class="success" onclick="exportToExcel()">Export to Excel (.xlsx)</button>
-              <button type="button" onclick="exportToCSV()">Export CSV (ServiceNow Import)</button>
-              <button type="button" onclick="exportBackupJSON()">Backup JSON</button>
-              <button type="button" class="primary" onclick="syncSelectedToServiceNow()">Sync Selected to ServiceNow</button>
+              <button type="button" class="primary" onclick="exportToExcel()">Export ServiceNow Excel (.xlsx)</button>
+              <button type="button" onclick="exportToCSV()">Export ServiceNow CSV (.csv)</button>
+              <button type="button" class="black" onclick="syncSelectedToServiceNow()">Sync Selected to ServiceNow</button>
+              <button type="button" class="admin-only" onclick="pushSelectedToSharedExcel()">Push Selected to Shared Excel</button>
             </div>
           </div>
 
           <!-- Filters -->
           <div class="grid-4" style="margin-bottom:14px;">
             <div>
-              <label>Search Task / Room / Notes</label>
+              <label for="filterSearch">Search Ticket / Room / Notes</label>
               <input type="text" id="filterSearch" oninput="renderAll()" placeholder="Search..." />
             </div>
             <div>
-              <label>Filter by AV Category</label>
+              <label for="filterCategory">Filter by AV Category</label>
               <select id="filterCategory" onchange="renderAll()"></select>
             </div>
             <div>
-              <label>Filter by Sync Status</label>
+              <label for="filterStatus">Filter by ServiceNow Status</label>
               <select id="filterStatus" onchange="renderAll()">
                 <option value="">All Statuses</option>
-                <option value="Pending">Pending Sync</option>
-                <option value="Synced">Synced</option>
+                <option value="Pending">Pending Export / Sync</option>
+                <option value="Synced">Synced / Exported</option>
               </select>
             </div>
             <div>
-              <label>Filter by Date</label>
+              <label for="filterDate">Filter by Date</label>
               <input type="date" id="filterDate" onchange="renderAll()" />
             </div>
           </div>
@@ -494,16 +829,17 @@
             <table>
               <thead>
                 <tr>
-                  <th><input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)" style="width:auto;" /></th>
+                  <th><input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)" style="width:auto;" aria-label="Select all entries" /></th>
                   <th>Date</th>
                   <th>Technician</th>
-                  <th>Task #</th>
+                  <th>Ticket #</th>
                   <th>Room</th>
                   <th>AV Category</th>
                   <th>Hours</th>
                   <th>Notes</th>
-                  <th>Status</th>
-                  <th>Tools</th>
+                  <th>Shared Excel</th>
+                  <th>ServiceNow</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="allEntriesBody"></tbody>
@@ -512,88 +848,105 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 3: SETTINGS (SERVICENOW, EMAILJS & AV CATEGORIES) ==================== -->
-      <div id="settingsTab" class="tab-panel">
+      <!-- ==================== TAB 3: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
+      <div id="settingsTab" class="tab-panel admin-only">
+        <div class="card gold-top">
+          <h2>Microsoft Teams / OneDrive Shared Excel Feed (Power Automate Webhook)</h2>
+          <p class="muted" style="margin-bottom:12px;">
+            Connect this app to your shared Teams/OneDrive Excel workbook (<code>AV_TimeSync_ServiceNow_Shared_Tracker.xlsx</code>). Every verified entry appends a row to <code>Table1</code> automatically.
+          </p>
+          <div class="form-group">
+            <label for="cfgExcelWebhookUrl">Power Automate HTTP POST Webhook URL</label>
+            <input type="url" id="cfgExcelWebhookUrl" placeholder="https://prod-xx.westus.logic.azure.com:443/workflows/..." />
+          </div>
+          <div style="margin-bottom:12px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; text-transform:none;">
+              <input type="checkbox" id="cfgExcelAutoFeed" style="width:auto;" checked />
+              Automatically append every verified time entry to Shared Teams/OneDrive Excel
+            </label>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="primary" onclick="saveSettings()">Save Shared Excel Settings</button>
+            <button type="button" class="black" onclick="testExcelWebhook()">Send Test Row to Shared Excel</button>
+            <button type="button" onclick="openSchemaModal()">View Power Automate JSON Schema</button>
+          </div>
+        </div>
+
         <div class="grid-2">
-          <!-- ServiceNow Configuration -->
+          <!-- ServiceNow REST API Config -->
           <div class="card">
-            <h2>ServiceNow REST API Integration</h2>
+            <h2>ServiceNow REST API Configuration</h2>
             <div class="form-group">
-              <label>ServiceNow Instance URL</label>
-              <input type="url" id="cfgSnUrl" placeholder="https://yourorganization.service-now.com" />
+              <label for="cfgSnUrl">ServiceNow Instance URL</label>
+              <input type="url" id="cfgSnUrl" placeholder="https://ucf.service-now.com" />
             </div>
-            <div class="grid-2">
+            <div class="grid-2" style="gap:10px;">
               <div class="form-group">
-                <label>Target Table</label>
+                <label for="cfgSnTable">Target Table</label>
                 <select id="cfgSnTable">
                   <option value="task_time_worked">task_time_worked (Task Time Worked)</option>
                   <option value="time_card">time_card (Time Card)</option>
+                  <option value="incident">incident (Create Incident Tickets)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Authentication Mode</label>
+                <label for="cfgSnAuthType">Auth Mode</label>
                 <select id="cfgSnAuthType">
-                  <option value="basic">Basic Auth (Username &amp; Password)</option>
+                  <option value="basic">Basic Auth</option>
                   <option value="bearer">OAuth Bearer Token</option>
                 </select>
               </div>
             </div>
-            <div class="grid-2">
+            <div class="grid-2" style="gap:10px;">
               <div class="form-group">
-                <label>ServiceNow Username</label>
+                <label for="cfgSnUser">Service Account Username</label>
                 <input type="text" id="cfgSnUser" placeholder="svc_av_timesync" />
               </div>
               <div class="form-group">
-                <label>Password or Bearer Token</label>
+                <label for="cfgSnPass">Password or Bearer Token</label>
                 <input type="password" id="cfgSnPass" placeholder="••••••••" />
               </div>
             </div>
             <div class="form-group">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; text-transform:none;">
                 <input type="checkbox" id="cfgSnDemoMode" style="width:auto;" checked />
-                Enable Demo Simulation Mode (Simulates ServiceNow sync without live server credentials)
+                Enable Demo Simulation Mode (Marks entries Synced locally without live API credentials)
               </label>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="primary" onclick="saveSettings()">Save Settings</button>
+              <button type="button" class="primary" onclick="saveSettings()">Save ServiceNow Settings</button>
               <button type="button" onclick="testServiceNowConnection()">Test ServiceNow Connection</button>
             </div>
-            <p class="muted" style="margin-top:10px;">
-              Note: When hosted on GitHub Pages, a ServiceNow admin must add your <code>https://username.github.io</code> origin under <strong>System Web Services &gt; REST &gt; CORS Rules</strong>.
-            </p>
           </div>
 
-          <!-- Real Email Delivery via EmailJS -->
+          <!-- EmailJS Config -->
           <div class="card">
-            <h2>Email Notifications (4-Digit Codes &amp; Receipts)</h2>
+            <h2>EmailJS Configuration (4-Digit Codes &amp; Receipts)</h2>
             <p class="muted" style="margin-bottom:10px;">
-              Works immediately out of the box using the built-in <strong>Email Outbox &amp; On-Screen Toast</strong>. To send real emails to your inbox without a backend server, paste free <a href="https://www.emailjs.com/" target="_blank" style="color:var(--primary);">EmailJS</a> keys below:
+              Configure free <a href="https://www.emailjs.com/" target="_blank">EmailJS</a> keys so 4-digit codes and time receipts deliver directly to staff email inboxes.
             </p>
             <div class="form-group">
-              <label>EmailJS Public Key</label>
-              <input type="text" id="cfgEmailPublicKey" placeholder="user_xxxxxxxxxxxxx" />
+              <label for="cfgEmailPublicKey">EmailJS Public Key</label>
+              <input type="text" id="cfgEmailPublicKey" placeholder="Account > API Keys > Public Key" />
             </div>
-            <div class="grid-2">
+            <div class="grid-2" style="gap:10px;">
               <div class="form-group">
-                <label>EmailJS Service ID</label>
+                <label for="cfgEmailServiceId">Service ID</label>
                 <input type="text" id="cfgEmailServiceId" placeholder="service_xxxxxxx" />
               </div>
               <div class="form-group">
-                <label>EmailJS Template ID</label>
+                <label for="cfgEmailTemplateId">Template ID</label>
                 <input type="text" id="cfgEmailTemplateId" placeholder="template_xxxxxxx" />
               </div>
             </div>
             <button type="button" class="primary" onclick="saveSettings()">Save Email Settings</button>
-            <p class="muted" style="margin-top:8px;">
-              Template variables passed to EmailJS: <code>{{to_email}}</code>, <code>{{to_name}}</code>, <code>{{subject}}</code>, <code>{{message}}</code>, <code>{{verification_code}}</code>.
-            </p>
           </div>
         </div>
 
-        <!-- Custom AV Categories Manager -->
+        <!-- Custom AV Categories -->
         <div class="card">
-          <h2>Manage AV Classroom Support &amp; Integration Categories</h2>
-          <div style="display:flex; gap:8px; max-width:520px; margin-bottom:12px;">
+          <h2>AV Classroom Support &amp; Integration Work Categories</h2>
+          <div style="display:flex; gap:8px; max-width:540px; margin-bottom:12px;">
             <input type="text" id="newCategoryInput" placeholder="Add custom AV work category..." />
             <button type="button" class="primary" onclick="addCustomCategory()">Add</button>
             <button type="button" onclick="resetDefaultCategories()">Reset Defaults</button>
@@ -601,17 +954,55 @@
           <div id="categoryChipList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
         </div>
       </div>
-    </div>
+
+      <!-- ==================== TAB 4: USER & ROLE MANAGEMENT (ADMIN ONLY) ==================== -->
+      <div id="usersTab" class="tab-panel admin-only">
+        <div class="card gold-top">
+          <h2>Team Accounts &amp; Two-Tier Access Control</h2>
+          <p class="muted" style="margin-bottom:14px;">
+            Promote Staff technicians to <strong>Admin</strong> (granting full access to backend settings, webhooks, and team-wide logs) or restrict accounts to <strong>Staff</strong> (Time Input and ServiceNow Export only).
+          </p>
+
+          <div class="form-group" style="max-width:360px;">
+            <label for="cfgAdminPasscode">Admin Registration Passcode</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="cfgAdminPasscode" placeholder="UCF-AV-ADMIN" />
+              <button type="button" class="primary" onclick="saveAdminPasscode()">Update Passcode</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-top:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Full Name</th>
+                  <th>Email Address</th>
+                  <th>ServiceNow ID</th>
+                  <th>Account Tier</th>
+                  <th>Role Controls</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="ucf-footer">
+      <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
+      <span>Charge On &bull; TimeSync v2.0</span>
+    </footer>
   </div>
 
   <!-- Room Suggestions Datalist -->
   <datalist id="roomSuggestions"></datalist>
 
-  <!-- Modal for Email Outbox / ServiceNow Payload Preview -->
+  <!-- Modal -->
   <div id="appModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 id="modalTitle" style="margin:0;">Details</h2>
+        <h2 id="modalTitle" style="margin:0; border:none; padding:0;">Details</h2>
         <button type="button" class="sm" onclick="closeModal()">Close</button>
       </div>
       <div id="modalBody"></div>
@@ -619,10 +1010,9 @@
   </div>
 
   <!-- Instant Toast Notification -->
-  <div id="toastBanner"></div>
+  <div id="toastBanner" role="status" aria-live="polite"></div>
 
   <script>
-    // ==================== CONSTANTS & DEFAULT AV CATEGORIES ====================
     const DEFAULT_AV_CATEGORIES = [
       "Classroom Support / Break-Fix",
       "AV System Integration & Install",
@@ -636,29 +1026,33 @@
     ];
 
     const STORAGE_KEYS = {
-      USERS: "av_ts_users_v1",
-      SESSION: "av_ts_session_v1",
-      ENTRIES: "av_ts_entries_v1",
-      SETTINGS: "av_ts_settings_v1",
-      CATEGORIES: "av_ts_categories_v1",
-      TIMER: "av_ts_timer_v1",
-      OUTBOX: "av_ts_outbox_v1",
-      ACTIVE_CODE: "av_ts_active_code_v1"
+      USERS: "ucf_av_users_v2",
+      SESSION: "ucf_av_session_v2",
+      ENTRIES: "ucf_av_entries_v2",
+      SETTINGS: "ucf_av_settings_v2",
+      CATEGORIES: "ucf_av_categories_v2",
+      TIMER: "ucf_av_timer_v2",
+      OUTBOX: "ucf_av_outbox_v2",
+      ACTIVE_CODE: "ucf_av_active_code_v2"
     };
 
     let currentUser = null;
     let timerInterval = null;
 
-    // ==================== INITIALIZATION ====================
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("manDate").value = todayISO();
       initCategories();
       loadSettingsUI();
+      syncManualDurationFromDropdowns();
       restoreSession();
     });
 
     function todayISO() {
       return new Date().toISOString().split("T")[0];
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.role === "admin";
     }
 
     function showToast(htmlMsg, duration = 6500) {
@@ -669,7 +1063,48 @@
       el._t = setTimeout(() => { el.style.display = "none"; }, duration);
     }
 
-    // ==================== ACCOUNT AUTHENTICATION (WEB CRYPTO SHA-256) ====================
+    // ==================== UPGRADED MANUAL DURATION HELPERS ====================
+    function syncManualDurationFromDropdowns() {
+      const hrs = parseInt(document.getElementById("manHourSelect").value, 10) || 0;
+      const mins = parseInt(document.getElementById("manMinSelect").value, 10) || 0;
+      const totalDecimal = +(hrs + mins / 60).toFixed(2);
+      document.getElementById("manHours").value = totalDecimal.toFixed(2);
+      const minStr = String(mins).padStart(2, "0");
+      document.getElementById("manDurationDisplay").textContent = `${hrs} hr ${minStr} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    function setQuickDuration(hrs, mins) {
+      document.getElementById("manHourSelect").value = String(hrs);
+      document.getElementById("manMinSelect").value = String(mins);
+      syncManualDurationFromDropdowns();
+    }
+
+    function applyClockRange() {
+      const startStr = document.getElementById("calcStartTime").value;
+      const endStr = document.getElementById("calcEndTime").value;
+      if (!startStr || !endStr) return alert("Enter both Start Time and End Time.");
+
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+      if (diffMins <= 0) return alert("End Time must be later than Start Time.");
+
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      const totalDecimal = +(diffMins / 60).toFixed(2);
+
+      // Update dropdowns to nearest available option if exact match exists, and store exact decimal
+      if (hrs <= 12) document.getElementById("manHourSelect").value = String(hrs);
+      const nearestMin = [0, 5, 10, 15, 20, 30, 40, 45, 50, 55].reduce((prev, curr) =>
+        Math.abs(curr - mins) < Math.abs(prev - mins) ? curr : prev
+      );
+      document.getElementById("manMinSelect").value = String(nearestMin);
+      document.getElementById("manHours").value = totalDecimal.toFixed(2);
+      document.getElementById("manDurationDisplay").textContent =
+        `${hrs} hr ${String(mins).padStart(2, "0")} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    // ==================== TWO-TIER ACCOUNT AUTHENTICATION ====================
     async function sha256Hex(text) {
       const data = new TextEncoder().encode(text);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -688,8 +1123,15 @@
       const isLogin = mode === "login";
       document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
       document.getElementById("registerForm").style.display = isLogin ? "none" : "block";
-      document.getElementById("showLoginBtn").className = isLogin ? "primary" : "";
-      document.getElementById("showRegBtn").className = isLogin ? "" : "primary";
+      document.getElementById("showLoginBtn").className = isLogin ? "black" : "";
+      document.getElementById("showRegBtn").className = isLogin ? "" : "black";
+    }
+
+    function toggleAdminKeyField() {
+      const role = document.getElementById("regRole").value;
+      const users = getUsers();
+      // First account on a fresh browser requires no passcode
+      document.getElementById("adminKeyGroup").style.display = (role === "admin" && users.length > 0) ? "block" : "none";
     }
 
     async function handleRegister(e) {
@@ -697,6 +1139,8 @@
       const name = document.getElementById("regName").value.trim();
       const email = document.getElementById("regEmail").value.trim().toLowerCase();
       const snUser = document.getElementById("regSnUser").value.trim();
+      let role = document.getElementById("regRole").value;
+      const adminKeyInput = document.getElementById("regAdminKey").value.trim();
       const pass = document.getElementById("regPassword").value;
 
       const users = getUsers();
@@ -706,10 +1150,29 @@
         return;
       }
 
+      if (users.length === 0) {
+        // Bootstrap first account as Admin so the setup owner has full access
+        role = "admin";
+      } else if (role === "admin") {
+        const expectedPasscode = getSettings().adminPasscode || "UCF-AV-ADMIN";
+        if (adminKeyInput !== expectedPasscode) {
+          alert("Invalid Admin Passcode. Choose 'Staff' or enter the valid Admin Passcode.");
+          return;
+        }
+      }
+
       const salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, "0")).join("");
       const passHash = await sha256Hex(salt + ":" + pass);
 
-      const newUser = { id: "u_" + Date.now(), name, email, snUser: snUser || email.split("@")[0], salt, passHash };
+      const newUser = {
+        id: "u_" + Date.now(),
+        name,
+        email,
+        snUser: snUser || email.split("@")[0],
+        role,
+        salt,
+        passHash
+      };
       users.push(newUser);
       saveUsers(users);
       setSession(newUser);
@@ -721,37 +1184,60 @@
       const pass = document.getElementById("loginPassword").value;
       const user = getUsers().find(u => u.email === email);
 
-      if (!user) {
-        alert("No account found with that email. Click 'Create Account' first.");
-        return;
-      }
+      if (!user) return alert("No account found with that email. Click 'Create Account' first.");
       const checkHash = await sha256Hex(user.salt + ":" + pass);
-      if (checkHash !== user.passHash) {
-        alert("Incorrect password.");
-        return;
+      if (checkHash !== user.passHash) return alert("Incorrect password.");
+      setSession(user);
+    }
+
+    async function loginDemoAccount(tier) {
+      const users = getUsers();
+      const email = tier === "admin" ? "av.admin@ucf.edu" : "av.staff@ucf.edu";
+      let user = users.find(u => u.email === email);
+      if (!user) {
+        const salt = "ucfsalt";
+        const passHash = await sha256Hex(salt + ":demo123");
+        user = {
+          id: "u_demo_" + tier,
+          name: tier === "admin" ? "Alex Morgan (AV Admin)" : "Jordan Rivera (AV Staff)",
+          email,
+          snUser: tier === "admin" ? "amorgan" : "jrivera",
+          role: tier,
+          salt,
+          passHash
+        };
+        users.push(user);
+        saveUsers(users);
       }
       setSession(user);
     }
 
-    async function loginDemoAccount() {
-      const users = getUsers();
-      let demo = users.find(u => u.email === "av.tech@university.edu");
-      if (!demo) {
-        const salt = "demosalt";
-        const passHash = await sha256Hex(salt + ":demo123");
-        demo = { id: "u_demo", name: "Alex Morgan (AV Tech)", email: "av.tech@university.edu", snUser: "amorgan", salt, passHash };
-        users.push(demo);
-        saveUsers(users);
-      }
-      setSession(demo);
-    }
-
     function setSession(user) {
-      currentUser = { id: user.id, name: user.name, email: user.email, snUser: user.snUser };
+      currentUser = { id: user.id, name: user.name, email: user.email, snUser: user.snUser, role: user.role || "staff" };
       localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
       document.getElementById("authGate").style.display = "none";
       document.getElementById("mainApp").style.display = "block";
+
+      // Apply Two-Tier Role Restrictions across the UI
+      const adminFlag = isAdmin();
+      const roleBadge = document.getElementById("roleBadge");
+      roleBadge.textContent = adminFlag ? "ADMIN ACCOUNT" : "STAFF ACCOUNT";
+      roleBadge.className = adminFlag ? "badge gold" : "badge staff";
       document.getElementById("userBadge").textContent = `${currentUser.name} (${currentUser.email})`;
+
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.style.display = adminFlag ? "" : "none";
+      });
+
+      document.getElementById("kpiTotalLabel").textContent = adminFlag ? "Team Total Hours" : "My Logged Hours";
+      document.getElementById("recentHeaderTitle").textContent = adminFlag ? "Recent Team Entries" : "My Recent Logged Entries";
+      document.getElementById("logsTabHeading").textContent = adminFlag
+        ? "Team Logs, Shared Excel & ServiceNow Sync"
+        : "My Time Logs & ServiceNow Export";
+
+      // Reset to Time Input tab on login so Staff never land on a restricted tab
+      switchTab("trackerTab", document.querySelector(".nav-tabs .tab-btn"));
+
       restoreTimerState();
       renderAll();
       updateOutboxCount();
@@ -760,8 +1246,10 @@
     function restoreSession() {
       const saved = localStorage.getItem(STORAGE_KEYS.SESSION);
       if (saved) {
-        currentUser = JSON.parse(saved);
-        setSession(currentUser);
+        const parsed = JSON.parse(saved);
+        // Re-sync role from users table in case an Admin changed it
+        const latest = getUsers().find(u => u.email === parsed.email);
+        setSession(latest || parsed);
       }
     }
 
@@ -773,7 +1261,62 @@
       document.getElementById("authGate").style.display = "flex";
     }
 
-    // ==================== 4-DIGIT VERIFICATION CODE & EMAIL NOTIFICATIONS ====================
+    // ==================== ADMIN USER & ROLE MANAGEMENT ====================
+    function renderUsersTable() {
+      if (!isAdmin()) return;
+      const users = getUsers();
+      const tbody = document.getElementById("usersTableBody");
+      tbody.innerHTML = users.map(u => {
+        const isSelf = u.email === currentUser.email;
+        const nextRole = u.role === "admin" ? "staff" : "admin";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(u.name)}</strong> ${isSelf ? '<span class="muted">(You)</span>' : ''}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.snUser || "—")}</td>
+            <td><span class="pill ${u.role === 'admin' ? 'synced' : 'pending'}">${escapeHtml(u.role.toUpperCase())}</span></td>
+            <td>
+              ${isSelf ? '<span class="muted">Active Admin Session</span>' : `
+                <button type="button" class="sm" onclick="changeUserRole('${u.id}', '${nextRole}')">
+                  Make ${nextRole === 'admin' ? 'Admin' : 'Staff'}
+                </button>
+                <button type="button" class="sm danger" onclick="deleteUserAccount('${u.id}')">Remove</button>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function changeUserRole(userId, newRole) {
+      if (!isAdmin()) return alert("Admin privileges required.");
+      const users = getUsers();
+      const target = users.find(u => u.id === userId);
+      if (!target) return;
+      target.role = newRole;
+      saveUsers(users);
+      renderUsersTable();
+      showToast(`Updated <strong>${escapeHtml(target.name)}</strong> to <strong>${newRole.toUpperCase()}</strong>.`);
+    }
+
+    function deleteUserAccount(userId) {
+      if (!isAdmin()) return alert("Admin privileges required.");
+      if (!confirm("Remove this user account?")) return;
+      saveUsers(getUsers().filter(u => u.id !== userId));
+      renderUsersTable();
+    }
+
+    function saveAdminPasscode() {
+      if (!isAdmin()) return;
+      const code = document.getElementById("cfgAdminPasscode").value.trim();
+      if (!code) return alert("Enter a non-empty Admin Passcode.");
+      const s = getSettings();
+      s.adminPasscode = code;
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(s));
+      showToast("Admin registration passcode updated.");
+    }
+
+    // ==================== 4-DIGIT VERIFICATION CODE & EMAIL ====================
     function generateFourDigitCode() {
       const arr = new Uint32Array(1);
       crypto.getRandomValues(arr);
@@ -786,14 +1329,14 @@
       const record = {
         code,
         email: currentUser.email,
-        expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
+        expiresAt: Date.now() + 10 * 60 * 1000,
         attempts: 0,
         used: false
       };
       localStorage.setItem(STORAGE_KEYS.ACTIVE_CODE, JSON.stringify(record));
 
-      const subject = `AV TimeSync 4-Digit Entry Code: ${code}`;
-      const body = `Hello ${currentUser.name},\n\nYour single-use 4-digit verification code to add a new time entry is: ${code}\n\nThis code expires in 10 minutes.`;
+      const subject = `UCF AV TimeSync 4-Digit Entry Code: ${code}`;
+      const body = `Hello ${currentUser.name},\n\nYour single-use 4-digit verification code to log a new AV time entry is: ${code}\n\nThis code expires in 10 minutes.`;
 
       await dispatchEmail({
         to: currentUser.email,
@@ -804,7 +1347,7 @@
       });
 
       const hintEl = document.getElementById(source === "sw" ? "swCodeHint" : "manCodeHint");
-      hintEl.innerHTML = `Code emailed to <strong>${currentUser.email}</strong> (Active code: <strong>${code}</strong> — also logged in Email Outbox).`;
+      hintEl.innerHTML = `Code emailed to <strong>${currentUser.email}</strong> (Active code: <strong>${code}</strong> &mdash; also in Email Outbox).`;
     }
 
     function verifyAndConsumeCode(enteredCode) {
@@ -835,7 +1378,6 @@
         return false;
       }
 
-      // Burn code immediately upon valid match
       record.used = true;
       localStorage.setItem(STORAGE_KEYS.ACTIVE_CODE, JSON.stringify(record));
       return true;
@@ -846,7 +1388,6 @@
       const settings = getSettings();
       let deliveryStatus = "Simulated (Local Outbox)";
 
-      // Send real email via EmailJS REST API if configured
       if (settings.emailPublicKey && settings.emailServiceId && settings.emailTemplateId) {
         try {
           const resp = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
@@ -882,7 +1423,7 @@
       localStorage.setItem(STORAGE_KEYS.OUTBOX, JSON.stringify(outbox.slice(0, 50)));
       updateOutboxCount();
 
-      showToast(`<strong>Email Notification (${deliveryStatus})</strong><br>To: ${to}<br>${subject}`);
+      showToast(`<strong style="color:var(--ucf-gold);">Email Notification (${deliveryStatus})</strong><br>To: ${to}<br>${subject}`);
     }
 
     function updateOutboxCount() {
@@ -897,13 +1438,13 @@
         document.getElementById("modalBody").innerHTML = `<p class="muted">No emails sent yet.</p>`;
       } else {
         document.getElementById("modalBody").innerHTML = outbox.map(m => `
-          <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px; background:var(--bg);">
-            <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted);">
+          <div style="border:1px solid var(--border); border-left:4px solid var(--ucf-gold); border-radius:4px; padding:12px; margin-bottom:10px; background:var(--bg-subtle);">
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--text-secondary);">
               <span>To: <strong>${escapeHtml(m.to)}</strong></span>
-              <span>${escapeHtml(m.timestamp)} • ${escapeHtml(m.deliveryStatus)}</span>
+              <span>${escapeHtml(m.timestamp)} &bull; ${escapeHtml(m.deliveryStatus)}</span>
             </div>
-            <div style="font-weight:700; color:var(--primary); margin:4px 0;">${escapeHtml(m.subject)}</div>
-            <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.84rem; color:var(--text);">${escapeHtml(m.message)}</pre>
+            <div style="font-weight:700; color:var(--ucf-black); margin:4px 0;">${escapeHtml(m.subject)}</div>
+            <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.84rem; color:var(--text-primary);">${escapeHtml(m.message)}</pre>
           </div>
         `).join("");
       }
@@ -912,6 +1453,111 @@
 
     function closeModal() {
       document.getElementById("appModal").classList.remove("open");
+    }
+
+    // ==================== SHARED TEAMS / ONEDRIVE EXCEL WEBHOOK ====================
+    function buildExcelRowPayload(entry) {
+      return {
+        EntryID: entry.id,
+        WorkDate: entry.date,
+        Technician: entry.techName,
+        Email: entry.techEmail,
+        ServiceNowUser: entry.snUser || "",
+        TaskTicket: entry.task,
+        RoomBuilding: entry.room || "",
+        AVWorkCategory: entry.category,
+        HoursWorked: Number(entry.hours),
+        Notes: entry.notes || "",
+        ServiceNowStatus: entry.status || "Pending"
+      };
+    }
+
+    async function sendEntryToExcelWebhook(entry) {
+      const cfg = getSettings();
+      if (!cfg.excelWebhookUrl) return "Not Configured";
+
+      try {
+        const resp = await fetch(cfg.excelWebhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildExcelRowPayload(entry))
+        });
+        return resp.ok ? "Synced" : "Error";
+      } catch (err) {
+        console.error("Shared Excel webhook error:", err);
+        return "Error";
+      }
+    }
+
+    async function pushSelectedToSharedExcel() {
+      if (!isAdmin()) return alert("Admin access required to push directly to backend webhooks.");
+      const cfg = getSettings();
+      if (!cfg.excelWebhookUrl) return alert("Paste your Power Automate HTTP POST Webhook URL in Tab 3 first.");
+      const selectedIds = Array.from(document.querySelectorAll(".row-chk:checked")).map(c => c.value);
+      if (selectedIds.length === 0) return alert("Check at least one row in the table.");
+
+      const entries = getEntries();
+      let okCount = 0;
+      for (const id of selectedIds) {
+        const entry = entries.find(e => e.id === id);
+        if (!entry) continue;
+        const result = await sendEntryToExcelWebhook(entry);
+        entry.excelStatus = result;
+        if (result === "Synced") okCount++;
+      }
+      saveEntries(entries);
+      renderAll();
+      showToast(`<strong style="color:var(--ucf-gold);">Shared Excel Sync:</strong> Pushed ${okCount} of ${selectedIds.length} entry(ies).`);
+    }
+
+    async function testExcelWebhook() {
+      if (!isAdmin()) return;
+      const url = document.getElementById("cfgExcelWebhookUrl").value.trim();
+      if (!url) return alert("Paste your Power Automate HTTP POST Webhook URL first.");
+      saveSettings();
+      const testEntry = {
+        id: "test_" + Date.now(),
+        date: todayISO(),
+        techName: currentUser.name,
+        techEmail: currentUser.email,
+        snUser: currentUser.snUser,
+        task: "TEST-CONNECTION",
+        room: "TEST-ROOM",
+        category: "Classroom Support / Break-Fix",
+        hours: 0.25,
+        notes: "Test row from UCF AV TimeSync",
+        status: "Test"
+      };
+      const status = await sendEntryToExcelWebhook(testEntry);
+      alert(status === "Synced"
+        ? "Success! A test row was added to your Shared Excel Table1."
+        : "Failed to reach the Power Automate Webhook URL. Verify the URL and ensure the flow is turned On.");
+    }
+
+    function openSchemaModal() {
+      if (!isAdmin()) return;
+      const schema = {
+        type: "object",
+        properties: {
+          EntryID: { type: "string" },
+          WorkDate: { type: "string" },
+          Technician: { type: "string" },
+          Email: { type: "string" },
+          ServiceNowUser: { type: "string" },
+          TaskTicket: { type: "string" },
+          RoomBuilding: { type: "string" },
+          AVWorkCategory: { type: "string" },
+          HoursWorked: { type: "number" },
+          Notes: { type: "string" },
+          ServiceNowStatus: { type: "string" }
+        }
+      };
+      document.getElementById("modalTitle").textContent = "Power Automate Trigger JSON Schema";
+      document.getElementById("modalBody").innerHTML = `
+        <p class="muted" style="margin-bottom:8px;">Paste this schema into Power Automate's <strong>When a HTTP request is received</strong> trigger:</p>
+        <pre style="background:var(--bg-subtle); border:1px solid var(--border); padding:12px; border-radius:4px; overflow-x:auto; font-size:0.82rem;">${escapeHtml(JSON.stringify(schema, null, 2))}</pre>
+      `;
+      document.getElementById("appModal").classList.add("open");
     }
 
     // ==================== STOPWATCH LOGIC ====================
@@ -974,18 +1620,7 @@
       document.getElementById("timerDecimal").textContent = `${dec} hrs`;
     }
 
-    // ==================== SAVE TIME ENTRIES (WITH 4-DIGIT VERIFICATION & EMAIL RECEIPT) ====================
-    function parseHoursInput(val) {
-      const str = String(val).trim();
-      if (str.includes(":")) {
-        const [h, m] = str.split(":").map(Number);
-        if (!Number.isFinite(h) || !Number.isFinite(m) || m < 0 || m >= 60) return NaN;
-        return +(h + m / 60).toFixed(2);
-      }
-      const num = parseFloat(str);
-      return Number.isFinite(num) ? +num.toFixed(2) : NaN;
-    }
-
+    // ==================== SAVE TIME ENTRIES ====================
     async function saveStopwatchEntry() {
       const task = document.getElementById("swTask").value.trim();
       const room = document.getElementById("swRoom").value.trim();
@@ -993,15 +1628,9 @@
       const notes = document.getElementById("swNotes").value.trim();
       const code = document.getElementById("swCodeInput").value.trim();
 
-      if (!task) {
-        alert("Please enter a ServiceNow Task or Ticket number.");
-        return;
-      }
+      if (!task || !room) return alert("Please enter both ServiceNow Ticket/Task # and Building & Room.");
       const hours = Math.max(0.01, +(getElapsedMs() / 3600000).toFixed(2));
-      if (getElapsedMs() < 10000) {
-        alert("Please run the timer for at least 10 seconds before logging.");
-        return;
-      }
+      if (getElapsedMs() < 10000) return alert("Please run the timer for at least 10 seconds before logging.");
       if (!verifyAndConsumeCode(code)) return;
 
       await recordEntry({ task, room, category, hours, date: todayISO(), notes });
@@ -1018,25 +1647,23 @@
       const task = document.getElementById("manTask").value.trim();
       const room = document.getElementById("manRoom").value.trim();
       const category = document.getElementById("manCategory").value;
-      const hours = parseHoursInput(document.getElementById("manHours").value);
+      const hours = parseFloat(document.getElementById("manHours").value);
       const date = document.getElementById("manDate").value;
       const notes = document.getElementById("manNotes").value.trim();
       const code = document.getElementById("manCodeInput").value.trim();
 
-      if (!Number.isFinite(hours) || hours <= 0) {
-        alert("Enter valid hours (e.g., 1.5 or 01:30).");
-        return;
-      }
+      if (!Number.isFinite(hours) || hours <= 0) return alert("Please select a valid duration greater than 0 minutes.");
       if (!verifyAndConsumeCode(code)) return;
 
-      await recordEntry({ task, room, category, hours, date, notes });
+      await recordEntry({ task, room, category, hours: +hours.toFixed(2), date, notes });
       document.getElementById("manualEntryForm").reset();
       document.getElementById("manDate").value = todayISO();
+      setQuickDuration(1, 0);
       document.getElementById("manCodeHint").textContent = "Entry verified & logged! Request a new 4-digit code for your next entry.";
     }
 
     async function recordEntry({ task, room, category, hours, date, notes }) {
-      const entries = getEntries();
+      const cfg = getSettings();
       const entry = {
         id: "ent_" + Date.now(),
         techName: currentUser.name,
@@ -1049,27 +1676,37 @@
         date,
         notes,
         status: "Pending",
+        excelStatus: "Pending",
         snSysId: ""
       };
+
+      if (cfg.excelWebhookUrl && cfg.excelAutoFeed !== false) {
+        entry.excelStatus = await sendEntryToExcelWebhook(entry);
+      }
+
+      const entries = getEntries();
       entries.unshift(entry);
       saveEntries(entries);
       renderAll();
 
-      // Automatically send confirmation receipt email to the user's email address
+      const excelNote = entry.excelStatus === "Synced"
+        ? "\n• Shared Excel: Row automatically added to Teams/OneDrive spreadsheet."
+        : "";
+
       await dispatchEmail({
         to: currentUser.email,
         toName: currentUser.name,
-        subject: `Time Added: ${hours} hrs logged on ${task}`,
+        subject: `UCF AV Time Added: ${hours} hrs on ${task}`,
         message: [
           `Hello ${currentUser.name},`,
           ``,
-          `Confirmation that new time was added to your AV TimeSync account:`,
-          `• Task / Ticket: ${task}`,
+          `Confirmation that new time was added to your UCF AV TimeSync account:`,
+          `• Ticket / Task: ${task}`,
           `• AV Category: ${category}`,
-          `• Room / Building: ${room || "N/A"}`,
+          `• Building & Room: ${room || "N/A"}`,
           `• Hours Added: ${hours} hrs`,
           `• Work Date: ${date}`,
-          `• Notes: ${notes || "None"}`
+          `• Notes: ${notes || "None"}${excelNote}`
         ].join("\n")
       });
     }
@@ -1078,13 +1715,26 @@
       return JSON.parse(localStorage.getItem(STORAGE_KEYS.ENTRIES) || "[]");
     }
 
+    // Staff only see their own entries; Admins see all team entries
+    function getVisibleEntries() {
+      const all = getEntries();
+      if (isAdmin()) return all;
+      return all.filter(e => e.techEmail === currentUser.email);
+    }
+
     function saveEntries(entries) {
       localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(entries));
     }
 
     function deleteEntry(id) {
+      const all = getEntries();
+      const target = all.find(e => e.id === id);
+      if (!target) return;
+      if (!isAdmin() && target.techEmail !== currentUser.email) {
+        return alert("Staff accounts can only delete their own entries.");
+      }
       if (!confirm("Delete this time entry?")) return;
-      saveEntries(getEntries().filter(e => e.id !== id));
+      saveEntries(all.filter(e => e.id !== id));
       renderAll();
     }
 
@@ -1104,14 +1754,15 @@
 
       const chipList = document.getElementById("categoryChipList");
       chipList.innerHTML = cats.map((c, idx) => `
-        <span class="badge" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px;">
+        <span class="badge staff" style="border:1px solid var(--border-dark); display:inline-flex; align-items:center; gap:6px; padding:6px 10px;">
           ${escapeHtml(c)}
-          <a href="#" style="color:var(--danger); text-decoration:none; font-weight:700;" onclick="removeCategory(${idx}); return false;">×</a>
+          <a href="#" style="color:var(--danger-text); text-decoration:none; font-weight:800;" onclick="removeCategory(${idx}); return false;">&times;</a>
         </span>
       `).join("");
     }
 
     function addCustomCategory() {
+      if (!isAdmin()) return;
       const input = document.getElementById("newCategoryInput");
       const val = input.value.trim();
       if (!val) return;
@@ -1125,6 +1776,7 @@
     }
 
     function removeCategory(idx) {
+      if (!isAdmin()) return;
       const cats = getCategories();
       if (cats.length <= 1) return alert("At least one category is required.");
       cats.splice(idx, 1);
@@ -1133,15 +1785,16 @@
     }
 
     function resetDefaultCategories() {
+      if (!isAdmin()) return;
       localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(DEFAULT_AV_CATEGORIES));
       initCategories();
     }
 
     // ==================== RENDERING & KPI UPDATES ====================
     function renderAll() {
-      const entries = getEntries();
+      if (!currentUser) return;
+      const entries = getVisibleEntries();
 
-      // KPIs
       const totalHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
       const pendingHrs = entries.filter(e => e.status !== "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
       const syncedHrs = entries.filter(e => e.status === "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
@@ -1151,11 +1804,15 @@
       document.getElementById("kpiSynced").textContent = syncedHrs.toFixed(2);
       document.getElementById("kpiCount").textContent = entries.length;
 
-      // Room autocomplete suggestions
       const rooms = [...new Set(entries.map(e => e.room).filter(Boolean))];
       document.getElementById("roomSuggestions").innerHTML = rooms.map(r => `<option value="${escapeHtml(r)}">`).join("");
 
-      // Recent Entries (Top 8)
+      const pillForExcel = (st) => {
+        if (st === "Synced") return `<span class="pill synced">Synced</span>`;
+        if (st === "Error") return `<span class="pill error">Error</span>`;
+        return `<span class="pill pending">Pending</span>`;
+      };
+
       const recentBody = document.getElementById("recentEntriesBody");
       recentBody.innerHTML = entries.slice(0, 8).map(e => `
         <tr>
@@ -1165,12 +1822,12 @@
           <td>${escapeHtml(e.room || "—")}</td>
           <td>${escapeHtml(e.category)}</td>
           <td><strong>${Number(e.hours).toFixed(2)}</strong></td>
+          <td>${pillForExcel(e.excelStatus)}</td>
           <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
           <td><button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Delete</button></td>
         </tr>
-      `).join("") || `<tr><td colspan="8" class="muted">No entries yet. Use the Stopwatch or Manual Entry above (or click "Load Sample AV Data").</td></tr>`;
+      `).join("") || `<tr><td colspan="9" class="muted">No entries logged yet. Use the Live Stopwatch or Manual Time Entry above.</td></tr>`;
 
-      // Filtered Team Logs Table
       const q = document.getElementById("filterSearch").value.trim().toLowerCase();
       const catFilter = document.getElementById("filterCategory").value;
       const statusFilter = document.getElementById("filterStatus").value;
@@ -1197,61 +1854,57 @@
           <td>${escapeHtml(e.category)}</td>
           <td><strong>${Number(e.hours).toFixed(2)}</strong></td>
           <td>${escapeHtml(e.notes || "—")}</td>
+          <td>${pillForExcel(e.excelStatus)}</td>
           <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
           <td>
-            <button type="button" class="sm" onclick="inspectPayload('${e.id}')">JSON</button>
             <button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Del</button>
           </td>
         </tr>
-      `).join("") || `<tr><td colspan="10" class="muted">No matching time entries found.</td></tr>`;
+      `).join("") || `<tr><td colspan="11" class="muted">No matching time entries found.</td></tr>`;
+
+      if (isAdmin()) renderUsersTable();
     }
 
     function toggleSelectAll(checked) {
       document.querySelectorAll(".row-chk").forEach(c => { c.checked = checked; });
     }
 
-    // ==================== MULTI-SHEET EXCEL EXPORT (.XLSX + OFFLINE FALLBACK) ====================
+    // ==================== SERVICENOW-READY EXCEL & CSV EXPORT (STAFF + ADMIN) ====================
     function exportToExcel() {
-      const entries = getEntries();
-      if (entries.length === 0) return alert("No time entries to export.");
+      const entries = getVisibleEntries();
+      if (entries.length === 0) return alert("No time entries available to export.");
 
-      // Sheet 1: Detailed Time Entries
+      // Exact column headers matching AV_TimeSync_ServiceNow_Shared_Tracker.xlsx (Sheet 1, Row 1)
       const detailRows = entries.map(e => ({
-        "Work Date": e.date,
+        "EntryID": e.id,
+        "WorkDate": e.date,
         "Technician": e.techName,
         "Email": e.techEmail,
-        "ServiceNow User": e.snUser,
-        "Task / Ticket": e.task,
-        "Room / Building": e.room || "",
-        "AV Work Category": e.category,
-        "Hours Worked": Number(e.hours),
+        "ServiceNowUser": e.snUser || "",
+        "TaskTicket": e.task,
+        "RoomBuilding": e.room || "",
+        "AVWorkCategory": e.category,
+        "HoursWorked": Number(e.hours),
         "Notes": e.notes || "",
-        "ServiceNow Status": e.status
+        "ServiceNowStatus": e.status
       }));
 
-      // Sheet 2: Summary by AV Category
       const catTotals = {};
-      entries.forEach(e => {
-        catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.hours);
-      });
+      entries.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.hours); });
       const catRows = Object.entries(catTotals).map(([category, hours]) => ({
         "AV Work Category": category,
         "Total Hours": +hours.toFixed(2)
       }));
 
-      // Sheet 3: Summary by Technician
       const techTotals = {};
-      entries.forEach(e => {
-        techTotals[e.techName] = (techTotals[e.techName] || 0) + Number(e.hours);
-      });
+      entries.forEach(e => { techTotals[e.techName] = (techTotals[e.techName] || 0) + Number(e.hours); });
       const techRows = Object.entries(techTotals).map(([tech, hours]) => ({
         "Technician": tech,
         "Total Hours": +hours.toFixed(2)
       }));
 
-      const filename = `AV_Time_Logs_${todayISO()}.xlsx`;
+      const filename = `UCF_AV_ServiceNow_Export_${todayISO()}.xlsx`;
 
-      // Use SheetJS if loaded online; otherwise fall back to offline Excel XML (.xls)
       if (window.XLSX) {
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailRows), "Time Entries");
@@ -1284,28 +1937,27 @@
           ${toXmlTable("Summary by Technician", techRows)}
         </Workbook>`;
 
-      downloadBlob(xml, `AV_Time_Logs_${todayISO()}.xls`, "application/vnd.ms-excel");
+      downloadBlob(xml, `UCF_AV_ServiceNow_Export_${todayISO()}.xls`, "application/vnd.ms-excel");
     }
 
     function exportToCSV() {
-      const entries = getEntries();
+      const entries = getVisibleEntries();
       if (!entries.length) return alert("No entries to export.");
-      const headers = ["work_date", "user", "task", "u_room_location", "u_work_category", "hours", "comments", "status"];
+      const headers = ["EntryID", "WorkDate", "Technician", "Email", "ServiceNowUser", "TaskTicket", "RoomBuilding", "AVWorkCategory", "HoursWorked", "Notes", "ServiceNowStatus"];
       const lines = [headers.join(",")].concat(entries.map(e => [
-        e.date,
-        csvCell(e.snUser || e.techName),
+        csvCell(e.id),
+        csvCell(e.date),
+        csvCell(e.techName),
+        csvCell(e.techEmail),
+        csvCell(e.snUser),
         csvCell(e.task),
         csvCell(e.room),
         csvCell(e.category),
         e.hours,
-        csvCell(`[${e.category}]${e.room ? ` [Room: ${e.room}]` : ""} ${e.notes}`),
-        e.status
+        csvCell(e.notes),
+        csvCell(e.status)
       ].join(",")));
-      downloadBlob(lines.join("\n"), `ServiceNow_Import_${todayISO()}.csv`, "text/csv");
-    }
-
-    function exportBackupJSON() {
-      downloadBlob(JSON.stringify(getEntries(), null, 2), `AV_TimeSync_Backup_${todayISO()}.json`, "application/json");
+      downloadBlob(lines.join("\n"), `UCF_AV_ServiceNow_Import_${todayISO()}.csv`, "text/csv");
     }
 
     function csvCell(v) {
@@ -1321,11 +1973,12 @@
     }
 
     function downloadStandaloneHtml() {
+      if (!isAdmin()) return;
       const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
       downloadBlob(html, "index.html", "text/html");
     }
 
-    // ==================== SERVICENOW REST API INTEGRATION ====================
+    // ==================== SERVICENOW SYNC (STAFF + ADMIN) ====================
     function buildServiceNowPayload(entry) {
       const totalSec = Math.round(Number(entry.hours) * 3600);
       const hh = String(Math.floor(totalSec / 3600)).padStart(2, "0");
@@ -1334,6 +1987,7 @@
 
       return {
         task: entry.task,
+        short_description: `[${entry.category}] ${entry.task}${entry.room ? ` (${entry.room})` : ""}`,
         time_worked: `${hh}:${mm}:${ss}`,
         u_work_category: entry.category,
         u_room_location: entry.room || "",
@@ -1343,23 +1997,9 @@
       };
     }
 
-    function inspectPayload(id) {
-      const entry = getEntries().find(e => e.id === id);
-      if (!entry) return;
-      document.getElementById("modalTitle").textContent = `ServiceNow REST Payload (${entry.task})`;
-      document.getElementById("modalBody").innerHTML = `
-        <p class="muted" style="margin-bottom:8px;">POST <code>/api/now/table/${escapeHtml(getSettings().snTable)}</code></p>
-        <pre style="background:var(--bg); padding:12px; border-radius:8px; overflow-x:auto; font-size:0.84rem;">${escapeHtml(JSON.stringify(buildServiceNowPayload(entry), null, 2))}</pre>
-      `;
-      document.getElementById("appModal").classList.add("open");
-    }
-
     async function syncSelectedToServiceNow() {
       const selectedIds = Array.from(document.querySelectorAll(".row-chk:checked")).map(c => c.value);
-      if (selectedIds.length === 0) {
-        alert("Check at least one row in the table to sync to ServiceNow.");
-        return;
-      }
+      if (selectedIds.length === 0) return alert("Check at least one row in the table to sync/export for ServiceNow.");
 
       const cfg = getSettings();
       const entries = getEntries();
@@ -1368,18 +2008,17 @@
         entries.forEach(e => {
           if (selectedIds.includes(e.id)) {
             e.status = "Synced";
-            e.snSysId = "demo_" + Math.random().toString(36).slice(2, 10);
+            e.snSysId = "sn_" + Math.random().toString(36).slice(2, 10);
           }
         });
         saveEntries(entries);
         renderAll();
-        showToast(`<strong>Demo Sync Complete:</strong> ${selectedIds.length} entry(ies) marked as Synced.`);
+        showToast(`<strong style="color:var(--ucf-gold);">ServiceNow Sync Complete:</strong> ${selectedIds.length} entry(ies) marked as Synced.`);
         return;
       }
 
       if (!cfg.snUrl || !cfg.snPass) {
-        alert("Configure your ServiceNow Instance URL and Credentials in Tab 3 (or enable Demo Simulation Mode).");
-        return;
+        return alert("ServiceNow API credentials have not been configured by an Admin yet. Use 'Export ServiceNow Excel (.xlsx)' to upload via Load Data.");
       }
 
       const baseUrl = cfg.snUrl.replace(/\/$/, "");
@@ -1418,11 +2057,9 @@
     }
 
     async function testServiceNowConnection() {
+      if (!isAdmin()) return;
       const cfg = getSettings();
-      if (cfg.snDemoMode) {
-        alert("Demo Simulation Mode is enabled. Uncheck Demo Simulation Mode and enter your Instance URL to test a live ServiceNow instance.");
-        return;
-      }
+      if (cfg.snDemoMode) return alert("Demo Simulation Mode is enabled. Uncheck Demo Mode to test a live ServiceNow URL.");
       if (!cfg.snUrl) return alert("Enter your ServiceNow Instance URL first.");
       const baseUrl = cfg.snUrl.replace(/\/$/, "");
       const authHeader = cfg.snAuthType === "bearer"
@@ -1433,19 +2070,17 @@
         const resp = await fetch(`${baseUrl}/api/now/table/${cfg.snTable}?sysparm_limit=1`, {
           headers: { "Accept": "application/json", "Authorization": authHeader }
         });
-        if (resp.ok) {
-          alert("Success! Connected to ServiceNow Table API.");
-        } else {
-          alert(`ServiceNow responded with HTTP ${resp.status}. Check credentials and table ACL permissions.`);
-        }
+        alert(resp.ok ? "Success! Connected to ServiceNow Table API." : `ServiceNow responded with HTTP ${resp.status}.`);
       } catch {
-        alert("Connection blocked or unreachable. Verify your Instance URL and ensure a ServiceNow CORS Rule allows your domain.");
+        alert("Connection blocked or unreachable. Verify Instance URL and ServiceNow CORS Rules.");
       }
     }
 
     // ==================== SETTINGS & SAMPLE DATA ====================
     function getSettings() {
       return JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || JSON.stringify({
+        excelWebhookUrl: "",
+        excelAutoFeed: true,
         snUrl: "",
         snTable: "task_time_worked",
         snAuthType: "basic",
@@ -1454,12 +2089,15 @@
         snDemoMode: true,
         emailPublicKey: "",
         emailServiceId: "",
-        emailTemplateId: ""
+        emailTemplateId: "",
+        adminPasscode: "UCF-AV-ADMIN"
       }));
     }
 
     function loadSettingsUI() {
       const s = getSettings();
+      document.getElementById("cfgExcelWebhookUrl").value = s.excelWebhookUrl || "";
+      document.getElementById("cfgExcelAutoFeed").checked = s.excelAutoFeed !== false;
       document.getElementById("cfgSnUrl").value = s.snUrl || "";
       document.getElementById("cfgSnTable").value = s.snTable || "task_time_worked";
       document.getElementById("cfgSnAuthType").value = s.snAuthType || "basic";
@@ -1469,11 +2107,16 @@
       document.getElementById("cfgEmailPublicKey").value = s.emailPublicKey || "";
       document.getElementById("cfgEmailServiceId").value = s.emailServiceId || "";
       document.getElementById("cfgEmailTemplateId").value = s.emailTemplateId || "";
-      updateStatusBadge(s);
+      document.getElementById("cfgAdminPasscode").value = s.adminPasscode || "UCF-AV-ADMIN";
+      updateStatusBadges(s);
     }
 
     function saveSettings() {
+      if (!isAdmin()) return alert("Admin access required.");
+      const prev = getSettings();
       const s = {
+        excelWebhookUrl: document.getElementById("cfgExcelWebhookUrl").value.trim(),
+        excelAutoFeed: document.getElementById("cfgExcelAutoFeed").checked,
         snUrl: document.getElementById("cfgSnUrl").value.trim(),
         snTable: document.getElementById("cfgSnTable").value,
         snAuthType: document.getElementById("cfgSnAuthType").value,
@@ -1482,43 +2125,48 @@
         snDemoMode: document.getElementById("cfgSnDemoMode").checked,
         emailPublicKey: document.getElementById("cfgEmailPublicKey").value.trim(),
         emailServiceId: document.getElementById("cfgEmailServiceId").value.trim(),
-        emailTemplateId: document.getElementById("cfgEmailTemplateId").value.trim()
+        emailTemplateId: document.getElementById("cfgEmailTemplateId").value.trim(),
+        adminPasscode: prev.adminPasscode || "UCF-AV-ADMIN"
       };
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(s));
-      updateStatusBadge(s);
-      showToast("Settings saved.");
+      updateStatusBadges(s);
+      showToast("Backend settings saved.");
     }
 
-    function updateStatusBadge(s) {
-      const badge = document.getElementById("snStatusBadge");
-      if (s.snDemoMode) {
-        badge.textContent = "ServiceNow: Demo Mode";
-        badge.className = "badge warn";
-      } else if (s.snUrl && s.snPass) {
-        badge.textContent = "ServiceNow: Configured";
-        badge.className = "badge ok";
+    function updateStatusBadges(s) {
+      const exBadge = document.getElementById("excelStatusBadge");
+      if (s.excelWebhookUrl) {
+        exBadge.textContent = s.excelAutoFeed ? "Shared Excel: Auto-Feed On" : "Shared Excel: Manual Push";
+        exBadge.className = "badge ok admin-only";
       } else {
-        badge.textContent = "ServiceNow: Not Configured";
-        badge.className = "badge warn";
+        exBadge.textContent = "Shared Excel: Not Connected";
+        exBadge.className = "badge warn admin-only";
       }
+      if (!isAdmin()) exBadge.style.display = "none";
     }
 
     function loadSampleAVData() {
+      if (!isAdmin()) return;
       const samples = [
-        { id: "s1", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "INC0010422", room: "SCI-204", category: "Classroom Support / Break-Fix", hours: 1.25, date: todayISO(), notes: "Replaced failed DM-TX transmitter and verified podium HDMI output", status: "Pending" },
-        { id: "s2", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "PRJ00412", room: "Lecture Hall B", category: "AV System Integration & Install", hours: 3.50, date: todayISO(), notes: "Mounted dual 85-inch confidence monitors and terminated Cat6A shielded lines", status: "Pending" },
-        { id: "s3", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "CHG000891", room: "ENG-110", category: "DSP / Control System Programming", hours: 2.00, date: todayISO(), notes: "Updated Q-SYS UCI layout and tuned AEC reference for HyFlex lecture capture", status: "Synced" }
+        { id: "s1", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "INC0010422", room: "CB1-104", category: "Classroom Support / Break-Fix", hours: 1.25, date: todayISO(), notes: "Replaced failed DM-TX transmitter and verified podium HDMI output", status: "Pending", excelStatus: "Pending" },
+        { id: "s2", techName: "Jordan Rivera (AV Staff)", techEmail: "av.staff@ucf.edu", snUser: "jrivera", task: "PRJ00412", room: "HPA-119", category: "AV System Integration & Install", hours: 3.50, date: todayISO(), notes: "Mounted dual 85-inch confidence monitors and terminated Cat6A shielded lines", status: "Pending", excelStatus: "Pending" },
+        { id: "s3", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "CHG000891", room: "ENG2-102", category: "DSP / Control System Programming", hours: 2.00, date: todayISO(), notes: "Updated Q-SYS UCI layout and tuned AEC reference for HyFlex lecture capture", status: "Synced", excelStatus: "Synced" }
       ];
       saveEntries([...samples, ...getEntries()]);
       renderAll();
-      showToast("Sample AV classroom support & integration entries loaded.");
+      showToast("Sample UCF AV classroom entries loaded.");
     }
 
     function switchTab(tabId, btn) {
+      if ((tabId === "settingsTab" || tabId === "usersTab") && !isAdmin()) {
+        alert("Access Denied: Only Admin accounts can access backend settings and user management.");
+        return;
+      }
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       document.getElementById(tabId).classList.add("active");
-      btn.classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (tabId === "usersTab") renderUsersTable();
     }
 
     function escapeHtml(str) {
