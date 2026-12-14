@@ -609,17 +609,21 @@
     <header class="site-header">
       <div class="brand">
         <h1>AV Classroom Support &amp; Integration</h1>
-        <span class="sub">TimeSync &bull; Automatic Shared Drive Excel &amp; ServiceNow Export</span>
+        <span class="sub">TimeSync &bull; Two-Way Shared Drive Excel &amp; ServiceNow Export</span>
       </div>
       <div class="header-actions">
         <span id="roleBadge" class="badge gold">ADMIN</span>
         <span id="userBadge" class="badge">Technician</span>
         <span id="excelStatusBadge" class="badge warn">Shared Drive Auto-Feed: Configure Email</span>
+        <button type="button" class="sm primary" onclick="triggerSharedExcelBackfeed()">Sync from Shared Excel (.xlsx)</button>
         <button type="button" class="sm black" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
         <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App</button>
         <button type="button" class="sm danger" onclick="logout()">Sign Out</button>
       </div>
     </header>
+
+    <!-- Hidden File Input for Pulling Shared Excel Workbook Back Into Website -->
+    <input type="file" id="sharedExcelBackfeedInput" accept=".xlsx,.xls" style="display:none;" onchange="handleSharedExcelBackfeed(event)" />
 
     <main id="mainContent" class="container">
       <div class="grid-4" style="margin-bottom:18px;">
@@ -793,7 +797,10 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
             <h2 style="margin:0; border:none; padding:0;" id="recentHeaderTitle">Recent Logged Entries</h2>
-            <button type="button" class="sm admin-only" onclick="loadSampleAVData()">Load Sample AV Data</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="sm" onclick="triggerSharedExcelBackfeed()">Pull from Shared Excel (.xlsx)</button>
+              <button type="button" class="sm admin-only" onclick="loadSampleAVData()">Load Sample AV Data</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -849,7 +856,8 @@
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
             <h2 style="margin:0; border:none; padding:0;" id="logsTabHeading">Time Logs &amp; ServiceNow Export</h2>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button type="button" class="primary" onclick="exportToExcel()">Export ServiceNow Excel (.xlsx)</button>
+              <button type="button" class="primary" onclick="triggerSharedExcelBackfeed()">Sync / Pull from Shared Excel (.xlsx)</button>
+              <button type="button" onclick="exportToExcel()">Export ServiceNow Excel (.xlsx)</button>
               <button type="button" onclick="triggerMasterExcelMerge()">Append to Existing Master Excel (.xlsx)</button>
               <button type="button" onclick="exportToCSV()">Export CSV</button>
               <button type="button" class="black" onclick="syncSelectedToServiceNow()">Sync Selected to ServiceNow</button>
@@ -908,9 +916,10 @@
       <!-- ==================== TAB 4: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
       <div id="settingsTab" class="tab-panel admin-only">
         <div class="card gold-top">
-          <h2>Automatic Shared Drive Excel Feed (Standard M365 Outlook-to-Excel)</h2>
+          <h2>Two-Way Shared Drive Excel Sync (Standard M365 Outlook-to-Excel &amp; Excel Backfeed)</h2>
           <p class="muted" style="margin-bottom:12px;">
-            Every new time entry automatically sends a JSON payload email with subject <code>AV-TIMESYNC-ROW</code> to the monitored inbox below. Ensure your Power Automate flow uses <strong>Html to text</strong> and the <code>substring(...)</code> expression inside <strong>Parse JSON</strong>.
+            <strong>Website &rarr; Excel:</strong> Every new entry automatically sends a JSON payload with subject <code>AV-TIMESYNC-ROW</code> to the inbox below.<br>
+            <strong>Excel &rarr; Website:</strong> Click <strong>Sync from Shared Excel (.xlsx)</strong> anytime to pull all rows from <code>AV_TimeSync_ServiceNow_Shared_Tracker.xlsx</code> back into the app (duplicates are skipped automatically by <code>EntryID</code>), or export a <code>data.json</code> snapshot to your GitHub repo so every device auto-loads it on startup.
           </p>
           <div class="form-group" style="max-width:480px;">
             <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email</label>
@@ -919,6 +928,8 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="primary" onclick="saveSettings()">Save Shared Drive Settings</button>
             <button type="button" class="black" onclick="testExcelFeed()">Send Test Row to Shared Drive</button>
+            <button type="button" onclick="triggerSharedExcelBackfeed()">Pull Rows from Shared Excel (.xlsx)</button>
+            <button type="button" onclick="exportRepoSnapshotJson()">Export GitHub Auto-Load Snapshot (data.json)</button>
             <button type="button" onclick="copySampleJsonForPowerAutomate()">Copy Sample JSON for Parse JSON</button>
           </div>
         </div>
@@ -1050,7 +1061,7 @@
 
     <footer class="ucf-footer">
       <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
-      <span>Charge On &bull; TimeSync v2.8</span>
+      <span>Charge On &bull; TimeSync v2.9</span>
     </footer>
   </div>
 
@@ -1275,6 +1286,7 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       await healFromVaultIfNeeded();
+      await autoLoadRepoSnapshot();
       document.getElementById("manDate").value = todayISO();
       calSelectedISO = todayISO();
       initCategories();
@@ -1303,6 +1315,143 @@
       el.style.display = "block";
       clearTimeout(el._t);
       el._t = setTimeout(() => { el.style.display = "none"; }, duration);
+    }
+
+    // ==================== TWO-WAY EXCEL BACKFEED & REPO SNAPSHOT SYNC ====================
+    function mergeImportedEntries(incomingRows) {
+      const existing = getEntries();
+      const seenIds = new Set(existing.map(e => String(e.id || "").trim()).filter(Boolean));
+      const seenFingerprints = new Set(
+        existing.map(e => `${e.date}|${String(e.task).toLowerCase()}|${String(e.techEmail).toLowerCase()}|${Number(e.hours).toFixed(2)}`)
+      );
+
+      let added = 0;
+      let updated = 0;
+
+      incomingRows.forEach((raw, idx) => {
+        const task = String(raw.TaskTicket || raw.task || "").trim();
+        const date = normalizeExcelDate(raw.WorkDate || raw.date);
+        const hours = Number(raw.HoursWorked ?? raw.hours ?? 0);
+        if (!task || !date || !Number.isFinite(hours) || hours <= 0) return;
+
+        const id = String(raw.EntryID || raw.id || "").trim() || `xl_${date}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+        const techName = String(raw.Technician || raw.techName || "UCF AV Tech").trim();
+        const techEmail = String(raw.Email || raw.techEmail || "").trim().toLowerCase();
+        const snUser = String(raw.ServiceNowUser || raw.snUser || (techEmail ? techEmail.split("@")[0] : "")).trim();
+        const room = String(raw.RoomBuilding || raw.room || "").trim();
+        const category = String(raw.AVWorkCategory || raw.category || DEFAULT_AV_CATEGORIES[0]).trim();
+        const notes = String(raw.Notes || raw.notes || "").trim();
+        const status = String(raw.ServiceNowStatus || raw.status || "Pending").trim() || "Pending";
+
+        const fingerprint = `${date}|${task.toLowerCase()}|${techEmail}|${hours.toFixed(2)}`;
+
+        if (seenIds.has(id)) {
+          const match = existing.find(e => e.id === id);
+          if (match) {
+            match.excelStatus = "Synced";
+            if (status === "Synced") match.status = "Synced";
+            updated++;
+          }
+          return;
+        }
+
+        if (seenFingerprints.has(fingerprint)) return;
+
+        existing.push({
+          id,
+          techName,
+          techEmail,
+          snUser,
+          task,
+          room,
+          category,
+          hours: +hours.toFixed(2),
+          date,
+          notes,
+          status,
+          excelStatus: "Synced",
+          snSysId: ""
+        });
+        seenIds.add(id);
+        seenFingerprints.add(fingerprint);
+        added++;
+      });
+
+      // Sort newest WorkDate first
+      existing.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      saveEntries(existing);
+      return { added, updated };
+    }
+
+    function normalizeExcelDate(val) {
+      if (!val) return todayISO();
+      if (typeof val === "number") {
+        // Excel serial date conversion
+        const utcDays = Math.floor(val - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) return parsed.toISOString().split("T")[0];
+      return todayISO();
+    }
+
+    function triggerSharedExcelBackfeed() {
+      if (!window.XLSX) return alert("Excel library still loading—check internet connection.");
+      document.getElementById("sharedExcelBackfeedInput").click();
+    }
+
+    function handleSharedExcelBackfeed(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const sheetName = wb.SheetNames.includes("Time Entries") ? "Time Entries" : wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+          const { added, updated } = mergeImportedEntries(rows);
+          renderAll();
+          showToast(
+            `<strong style="color:var(--ucf-gold);">Shared Excel Synced to Website!</strong><br>` +
+            `Pulled <strong>${added}</strong> new entry(ies) and verified <strong>${updated}</strong> existing row(s) from <em>${escapeHtml(file.name)}</em>.`
+          );
+        } catch (err) {
+          console.error(err);
+          alert("Unable to read that Excel file. Confirm it is a valid .xlsx workbook.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function autoLoadRepoSnapshot() {
+      try {
+        const resp = await fetch("./data.json", { cache: "no-store" });
+        if (!resp.ok) return;
+        const payload = await resp.json();
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
+        if (rows.length > 0) {
+          mergeImportedEntries(rows);
+        }
+      } catch (e) {
+        // Optional data.json not present in repo; ignore silently
+      }
+    }
+
+    function exportRepoSnapshotJson() {
+      if (!isAdmin()) return;
+      const entries = getEntries();
+      const snapshot = {
+        exportedAt: new Date().toISOString(),
+        entries
+      };
+      downloadBlob(JSON.stringify(snapshot, null, 2), "data.json", "application/json");
+      showToast("<strong style='color:var(--ucf-gold);'>Exported data.json!</strong> Upload this file to your GitHub repo root so all devices auto-load these entries.");
     }
 
     // ==================== INTERACTIVE MONTHLY CALENDAR & POPUP FORM ====================
@@ -1467,7 +1616,6 @@
 
       document.getElementById("calendarGrid").innerHTML = html;
 
-      // Render Selected Day Detail Panel
       const selItems = byDate[calSelectedISO] || [];
       const selHrs = selItems.reduce((s, e) => s + Number(e.hours || 0), 0);
       document.getElementById("calSelectedDateTitle").textContent = calSelectedISO;
@@ -2315,7 +2463,7 @@
           <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
           <td><button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Delete</button></td>
         </tr>
-      `).join("") || `<tr><td colspan="9" class="muted">No entries logged yet. Use the Live Stopwatch or Manual Time Entry above.</td></tr>`;
+      `).join("") || `<tr><td colspan="9" class="muted">No entries logged yet. Use the Live Stopwatch, Manual Time Entry, or Pull from Shared Excel above.</td></tr>`;
 
       const q = document.getElementById("filterSearch").value.trim().toLowerCase();
       const catFilter = document.getElementById("filterCategory").value;
