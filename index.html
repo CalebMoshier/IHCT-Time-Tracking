@@ -307,6 +307,105 @@
       align-items: center;
     }
 
+    /* Monthly Calendar Grid */
+    .cal-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .cal-layout { grid-template-columns: 1fr; }
+    }
+    .cal-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cal-month-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ucf-black);
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+    }
+    .cal-dow {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 7px 4px;
+      border-right: 1px solid #333;
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-cell {
+      min-height: 86px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.12s ease;
+    }
+    .cal-cell:hover { background: #FFFDF0; }
+    .cal-cell.empty { background: var(--bg-subtle); cursor: default; }
+    .cal-cell.selected {
+      outline: 2px solid var(--ucf-black);
+      outline-offset: -2px;
+      background: #FFFBEB;
+    }
+    .cal-cell.today .cal-day-num {
+      background: var(--ucf-gold);
+      color: var(--ucf-black);
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+    .cal-day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .cal-hrs-badge {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .cal-tickets {
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cal-ticket-chip {
+      font-size: 0.68rem;
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--ucf-metallic);
+      padding: 1px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
     /* Tables */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -529,10 +628,11 @@
       </div>
 
       <nav class="nav-tabs" aria-label="Primary Application Sections">
-        <button class="tab-btn active" onclick="switchTab('trackerTab', this)">1. Time Input</button>
-        <button class="tab-btn" onclick="switchTab('logsTab', this)">2. Logs &amp; ServiceNow Export</button>
-        <button class="tab-btn admin-only" id="tabBtnBackend" onclick="switchTab('settingsTab', this)">3. Backend &amp; Integrations (Admin)</button>
-        <button class="tab-btn admin-only" id="tabBtnUsers" onclick="switchTab('usersTab', this)">4. User &amp; Role Management (Admin)</button>
+        <button class="tab-btn active" id="tabBtnTracker" onclick="switchTab('trackerTab', this)">1. Time Input</button>
+        <button class="tab-btn" id="tabBtnCalendar" onclick="switchTab('calendarTab', this)">2. Calendar View</button>
+        <button class="tab-btn" id="tabBtnLogs" onclick="switchTab('logsTab', this)">3. Logs &amp; ServiceNow Export</button>
+        <button class="tab-btn admin-only" id="tabBtnBackend" onclick="switchTab('settingsTab', this)">4. Backend &amp; Integrations (Admin)</button>
+        <button class="tab-btn admin-only" id="tabBtnUsers" onclick="switchTab('usersTab', this)">5. User &amp; Role Management (Admin)</button>
       </nav>
 
       <!-- ==================== TAB 1: TIME INPUT ==================== -->
@@ -714,7 +814,34 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 2: LOGS & SERVICENOW EXPORT ==================== -->
+      <!-- ==================== TAB 2: INTERACTIVE CALENDAR VIEW ==================== -->
+      <div id="calendarTab" class="tab-panel">
+        <div class="cal-layout">
+          <div class="card gold-top">
+            <div class="cal-header-bar">
+              <div class="cal-month-title" id="calMonthLabel">December 2026</div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge gold" id="calMonthTotalBadge">Month Total: 0.00 hrs</span>
+                <button type="button" class="sm" onclick="changeCalendarMonth(-1)">&larr; Prev</button>
+                <button type="button" class="sm black" onclick="jumpCalendarToday()">Today</button>
+                <button type="button" class="sm" onclick="changeCalendarMonth(1)">Next &rarr;</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calendarGrid"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+              <h2 style="margin:0; border:none; padding:0;" id="calSelectedDateTitle">Selected Date</h2>
+              <button type="button" class="sm primary" onclick="logTimeForSelectedCalendarDate()">+ Log Time for Date</button>
+            </div>
+            <p class="muted" id="calSelectedSummary" style="margin-bottom:12px;">Click any day on the calendar to inspect or add time entries.</p>
+            <div id="calDayEntriesList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: LOGS & SERVICENOW EXPORT ==================== -->
       <div id="logsTab" class="tab-panel">
         <div class="card">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
@@ -776,12 +903,12 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 3: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
+      <!-- ==================== TAB 4: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
       <div id="settingsTab" class="tab-panel admin-only">
         <div class="card gold-top">
           <h2>Automatic Shared Drive Excel Feed (Standard M365 Outlook-to-Excel)</h2>
           <p class="muted" style="margin-bottom:12px;">
-            Every new time entry automatically sends a JSON payload email with subject <code>AV-TIMESYNC-ROW</code> to the monitored inbox below so your Power Automate flow appends a row to <code>Table1</code> in your Teams/OneDrive workbook.
+            Every new time entry automatically sends a JSON payload email with subject <code>AV-TIMESYNC-ROW</code> to the monitored inbox below. Ensure your Power Automate flow uses <strong>Html to text</strong> and the <code>substring(...)</code> expression inside <strong>Parse JSON</strong>.
           </p>
           <div class="form-group" style="max-width:480px;">
             <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email</label>
@@ -790,6 +917,7 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="primary" onclick="saveSettings()">Save Shared Drive Settings</button>
             <button type="button" class="black" onclick="testExcelFeed()">Send Test Row to Shared Drive</button>
+            <button type="button" onclick="copySampleJsonForPowerAutomate()">Copy Sample JSON for Parse JSON</button>
           </div>
         </div>
 
@@ -876,7 +1004,7 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 4: USER & ROLE MANAGEMENT (ADMIN ONLY) ==================== -->
+      <!-- ==================== TAB 5: USER & ROLE MANAGEMENT (ADMIN ONLY) ==================== -->
       <div id="usersTab" class="tab-panel admin-only">
         <div class="card gold-top">
           <h2>Team Accounts, Role Control &amp; Cross-Device Roster Memory</h2>
@@ -920,7 +1048,7 @@
 
     <footer class="ucf-footer">
       <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
-      <span>Charge On &bull; TimeSync v2.5</span>
+      <span>Charge On &bull; TimeSync v2.7</span>
     </footer>
   </div>
 
@@ -963,6 +1091,9 @@
 
     let currentUser = null;
     let timerInterval = null;
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+    let calSelectedISO = new Date().toISOString().split("T")[0];
 
     // ==================== DUAL-LAYER INDEXEDDB + LOCALSTORAGE MEMORY ====================
     const IDB_NAME = "UCF_AV_TimeSync_Vault";
@@ -1020,6 +1151,7 @@
     window.addEventListener("DOMContentLoaded", async () => {
       await healFromVaultIfNeeded();
       document.getElementById("manDate").value = todayISO();
+      calSelectedISO = todayISO();
       initCategories();
       loadSettingsUI();
       syncManualDurationFromDropdowns();
@@ -1028,7 +1160,11 @@
     });
 
     function todayISO() {
-      return new Date().toISOString().split("T")[0];
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
     }
 
     function isAdmin() {
@@ -1041,6 +1177,119 @@
       el.style.display = "block";
       clearTimeout(el._t);
       el._t = setTimeout(() => { el.style.display = "none"; }, duration);
+    }
+
+    // ==================== INTERACTIVE MONTHLY CALENDAR ====================
+    function changeCalendarMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) {
+        calViewMonth = 11;
+        calViewYear -= 1;
+      } else if (calViewMonth > 11) {
+        calViewMonth = 0;
+        calViewYear += 1;
+      }
+      renderCalendar();
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      calViewYear = now.getFullYear();
+      calViewMonth = now.getMonth();
+      calSelectedISO = todayISO();
+      renderCalendar();
+    }
+
+    function selectCalendarDate(isoDate) {
+      calSelectedISO = isoDate;
+      renderCalendar();
+    }
+
+    function logTimeForSelectedCalendarDate() {
+      document.getElementById("manDate").value = calSelectedISO;
+      switchTab("trackerTab", document.getElementById("tabBtnTracker"));
+      document.getElementById("manTask").focus();
+      showToast(`Manual entry date set to <strong>${calSelectedISO}</strong>.`);
+    }
+
+    function renderCalendar() {
+      if (!currentUser) return;
+      const entries = getVisibleEntries();
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      document.getElementById("calMonthLabel").textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+      const prefix = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}`;
+      const monthEntries = entries.filter(e => String(e.date || "").startsWith(prefix));
+      const monthHours = monthEntries.reduce((s, e) => s + Number(e.hours || 0), 0);
+      document.getElementById("calMonthTotalBadge").textContent = `Month Total: ${monthHours.toFixed(2)} hrs`;
+
+      const byDate = {};
+      entries.forEach(e => {
+        if (!byDate[e.date]) byDate[e.date] = [];
+        byDate[e.date].push(e);
+      });
+
+      const firstDayIdx = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const todayStr = todayISO();
+
+      const dows = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+      for (let i = 0; i < firstDayIdx; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${prefix}-${String(day).padStart(2, "0")}`;
+        const dayItems = byDate[iso] || [];
+        const dayHrs = dayItems.reduce((s, e) => s + Number(e.hours || 0), 0);
+        const classes = ["cal-cell"];
+        if (iso === todayStr) classes.push("today");
+        if (iso === calSelectedISO) classes.push("selected");
+
+        const chips = dayItems.slice(0, 2).map(it =>
+          `<div class="cal-ticket-chip">${escapeHtml(it.task)} (${Number(it.hours).toFixed(2)}h)</div>`
+        ).join("");
+        const moreChip = dayItems.length > 2
+          ? `<div class="cal-ticket-chip" style="font-weight:700;">+${dayItems.length - 2} more</div>`
+          : "";
+
+        html += `
+          <div class="${classes.join(" ")}" onclick="selectCalendarDate('${iso}')">
+            <div class="cal-day-top">
+              <span class="cal-day-num">${day}</span>
+              ${dayHrs > 0 ? `<span class="cal-hrs-badge">${dayHrs.toFixed(2)}h</span>` : ""}
+            </div>
+            <div class="cal-tickets">${chips}${moreChip}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById("calendarGrid").innerHTML = html;
+
+      // Render Selected Day Detail Panel
+      const selItems = byDate[calSelectedISO] || [];
+      const selHrs = selItems.reduce((s, e) => s + Number(e.hours || 0), 0);
+      document.getElementById("calSelectedDateTitle").textContent = calSelectedISO;
+      document.getElementById("calSelectedSummary").textContent =
+        `${selItems.length} entry(ies) totaling ${selHrs.toFixed(2)} hrs on ${calSelectedISO}.`;
+
+      document.getElementById("calDayEntriesList").innerHTML = selItems.length === 0
+        ? `<p class="muted">No hours logged on this date yet.</p>`
+        : selItems.map(e => `
+          <div style="border:1px solid var(--border); border-left:4px solid var(--ucf-gold); border-radius:4px; padding:10px; margin-bottom:8px; background:var(--bg-subtle);">
+            <div style="display:flex; justify-content:space-between; font-weight:800; font-size:0.86rem;">
+              <span>${escapeHtml(e.task)} &bull; ${escapeHtml(e.room || "N/A")}</span>
+              <span>${Number(e.hours).toFixed(2)} hrs</span>
+            </div>
+            <div class="muted">${escapeHtml(e.category)} &bull; ${escapeHtml(e.techName)}</div>
+            ${e.notes ? `<div style="font-size:0.82rem; margin-top:4px;">${escapeHtml(e.notes)}</div>` : ""}
+          </div>
+        `).join("");
     }
 
     // ==================== MANUAL DURATION HELPERS ====================
@@ -1239,7 +1488,7 @@
         ? "Team Logs, Shared Drive & ServiceNow Export"
         : "My Time Logs & ServiceNow Export";
 
-      switchTab("trackerTab", document.querySelector(".nav-tabs .tab-btn"));
+      switchTab("trackerTab", document.getElementById("tabBtnTracker"));
 
       restoreTimerState();
       renderAll();
@@ -1442,31 +1691,57 @@
       document.getElementById("appModal").classList.remove("open");
     }
 
-    // ==================== AUTOMATIC SHARED DRIVE FEED ====================
+    // ==================== HTML-SAFE JSON PAYLOAD FOR POWER AUTOMATE ====================
+    function sanitizeJsonField(val) {
+      return String(val || "")
+        .replace(/[<>]/g, "")
+        .replace(/[\r\n\t]+/g, " ")
+        .trim();
+    }
+
     function buildExcelRowPayload(entry) {
       return {
-        EntryID: entry.id,
-        WorkDate: entry.date,
-        Technician: entry.techName,
-        Email: entry.techEmail,
-        ServiceNowUser: entry.snUser || "",
-        TaskTicket: entry.task,
-        RoomBuilding: entry.room || "",
-        AVWorkCategory: entry.category,
-        HoursWorked: Number(entry.hours),
-        Notes: entry.notes || "",
-        ServiceNowStatus: entry.status || "Pending"
+        EntryID: sanitizeJsonField(entry.id),
+        WorkDate: sanitizeJsonField(entry.date),
+        Technician: sanitizeJsonField(entry.techName),
+        Email: sanitizeJsonField(entry.techEmail),
+        ServiceNowUser: sanitizeJsonField(entry.snUser),
+        TaskTicket: sanitizeJsonField(entry.task),
+        RoomBuilding: sanitizeJsonField(entry.room),
+        AVWorkCategory: sanitizeJsonField(entry.category),
+        HoursWorked: Number(entry.hours) || 0,
+        Notes: sanitizeJsonField(entry.notes),
+        ServiceNowStatus: sanitizeJsonField(entry.status || "Pending")
       };
+    }
+
+    function copySampleJsonForPowerAutomate() {
+      const sample = {
+        EntryID: "ent_1734181201",
+        WorkDate: "2026-12-14",
+        Technician: "Alex Morgan",
+        Email: "amorgan@ucf.edu",
+        ServiceNowUser: "amorgan",
+        TaskTicket: "INC0010422",
+        RoomBuilding: "CB1-104",
+        AVWorkCategory: "Classroom Support / Break-Fix",
+        HoursWorked: 1.25,
+        Notes: "Replaced failed DM-TX transmitter",
+        ServiceNowStatus: "Pending"
+      };
+      navigator.clipboard.writeText(JSON.stringify(sample, null, 2));
+      showToast("<strong style='color:var(--ucf-gold);'>Sample JSON Copied!</strong> Paste it into Power Automate &gt; Parse JSON &gt; Use sample payload.");
     }
 
     async function sendEntryToSharedDrive(entry) {
       const cfg = getSettings();
       if (cfg.excelFeedEmail) {
+        const cleanJsonString = JSON.stringify(buildExcelRowPayload(entry));
         const sent = await dispatchEmail({
           to: cfg.excelFeedEmail,
           toName: "AV Shared Drive Excel Automation",
           subject: "AV-TIMESYNC-ROW",
-          message: JSON.stringify(buildExcelRowPayload(entry)),
+          message: cleanJsonString,
           silent: true
         });
         return sent ? "Synced" : "Pending";
@@ -1495,7 +1770,7 @@
         renderAll();
         showToast(`<strong style="color:var(--ucf-gold);">Shared Drive Auto-Sync:</strong> Sent ${syncedNow} pending entry(ies).`);
       } else if (!quiet) {
-        alert("No entries could be sent yet. Verify EmailJS keys and Shared Excel Feed Inbox Email in Tab 3.");
+        alert("No entries could be sent yet. Verify EmailJS keys and Shared Excel Feed Inbox Email in Tab 4.");
       }
     }
 
@@ -1523,7 +1798,7 @@
       if (status === "Synced") {
         alert("Success! Test row sent with subject 'AV-TIMESYNC-ROW'. Power Automate will add it to Table1 within ~1 minute.");
       } else {
-        alert("Test payload saved in Email Outbox. Verify your EmailJS keys in Tab 3 so emails deliver automatically.");
+        alert("Test payload saved in Email Outbox. Verify your EmailJS keys in Tab 4 so emails deliver automatically.");
       }
     }
 
@@ -1700,12 +1975,12 @@
         snSysId: ""
       };
 
-      // Automatically export to Shared Drive Excel whenever new time is entered
       entry.excelStatus = await sendEntryToSharedDrive(entry);
 
       const entries = getEntries();
       entries.unshift(entry);
       saveEntries(entries);
+      calSelectedISO = date;
       renderAll();
 
       const sharedDriveMsg = entry.excelStatus === "Synced"
@@ -1878,6 +2153,7 @@
         </tr>
       `).join("") || `<tr><td colspan="11" class="muted">No matching time entries found.</td></tr>`;
 
+      renderCalendar();
       if (isAdmin()) renderUsersTable();
     }
 
@@ -2177,6 +2453,7 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       document.getElementById(tabId).classList.add("active");
       if (btn) btn.classList.add("active");
+      if (tabId === "calendarTab") renderCalendar();
       if (tabId === "usersTab") renderUsersTable();
     }
 
