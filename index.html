@@ -425,4 +425,2446 @@
       letter-spacing: 0.04em;
     }
     tbody tr:nth-child(even) td { background: var(--bg-subtle); }
-    tbody tr
+    tbody tr:hover td { background: #FFFDF0; }
+
+    /* Auth Gate */
+    #authGate {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    #toastBanner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 430px;
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border: 1px solid var(--ucf-gold);
+      border-left: 6px solid var(--ucf-gold);
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      z-index: 200;
+      display: none;
+      font-size: 0.85rem;
+    }
+    .muted { color: var(--text-secondary); font-size: 0.81rem; }
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .pill.synced { background: var(--success-bg); color: var(--success-text); }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.error { background: var(--danger-bg); color: var(--danger-text); }
+
+    footer.ucf-footer {
+      background: var(--ucf-black);
+      color: #CCCCCC;
+      border-top: 4px solid var(--ucf-gold);
+      padding: 13px 24px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+  <div class="ucf-utility-bar">
+    <span class="ucf-tag"><span class="ucf-pegasus-dot"></span> University of Central Florida &bull; Learning Systems &amp; Technology</span>
+    <span>AV Classroom Support &amp; Integration</span>
+  </div>
+
+  <!-- ==================== ACCOUNT LOGIN / REGISTRATION GATE ==================== -->
+  <div id="authGate">
+    <div class="auth-card">
+      <h2 style="font-size:1.25rem; font-weight:800; text-transform:uppercase; margin-bottom:4px;">AV TimeSync Portal</h2>
+      <p class="muted" style="margin-bottom:14px;">
+        Restricted to <strong>@ucf.edu</strong> accounts. Sign in below on any phone or PC—every logged entry automatically feeds our shared team Excel tracker.
+      </p>
+
+      <div style="display:flex; gap:6px; margin-bottom:15px;">
+        <button type="button" id="showQuickLoginBtn" class="black" style="flex:1;" onclick="toggleAuthMode('quickLogin')">Quick Email Sign In</button>
+        <button type="button" id="showLoginBtn" style="flex:1;" onclick="toggleAuthMode('login')">Password Sign In</button>
+        <button type="button" id="showRegBtn" style="flex:1;" onclick="toggleAuthMode('register')">Create Account</button>
+      </div>
+
+      <!-- 1. Default Passwordless Cross-Device Quick Email Login -->
+      <form id="quickLoginForm" onsubmit="handleQuickEmailLogin(event)">
+        <p class="muted" style="margin-bottom:10px;">
+          Enter your name and your <strong>@ucf.edu</strong> email address below to sign in immediately on any phone, work PC, or home computer.
+        </p>
+        <div class="form-group">
+          <label for="quickLoginName">Full Name *</label>
+          <input type="text" id="quickLoginName" required placeholder="Jordan Rivera" />
+        </div>
+        <div class="form-group">
+          <label for="quickLoginEmail">UCF Email Address (@ucf.edu only) *</label>
+          <input type="email" id="quickLoginEmail" required pattern="^[a-zA-Z0-9._%+\-]+@ucf\.edu$" title="Please enter a valid @ucf.edu email address" placeholder="jordan.rivera@ucf.edu" />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Continue to TimeSync</button>
+      </form>
+
+      <!-- 2. Standard Password Login -->
+      <form id="loginForm" style="display:none;" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">UCF Email Address (@ucf.edu only) *</label>
+          <input type="email" id="loginEmail" required pattern="^[a-zA-Z0-9._%+\-]+@ucf\.edu$" title="Please enter a valid @ucf.edu email address" placeholder="knight@ucf.edu" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Sign In to TimeSync</button>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+          <button type="button" class="sm" onclick="loginDemoAccount('staff')">Demo Staff Login</button>
+          <button type="button" class="sm" onclick="loginDemoAccount('admin')">Demo Admin Login</button>
+        </div>
+      </form>
+
+      <!-- 3. Register Form -->
+      <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="regName">Full Name *</label>
+          <input type="text" id="regName" required placeholder="Jordan Rivera" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">UCF Email Address (@ucf.edu only) *</label>
+          <input type="email" id="regEmail" required pattern="^[a-zA-Z0-9._%+\-]+@ucf\.edu$" title="Only @ucf.edu email addresses may create accounts" placeholder="jordan.rivera@ucf.edu" />
+        </div>
+        <div class="form-group">
+          <label for="regSnUser">ServiceNow User ID / NID (Optional)</label>
+          <input type="text" id="regSnUser" placeholder="jo123456" />
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label for="regRole">Account Tier</label>
+            <select id="regRole" onchange="toggleAdminKeyField()">
+              <option value="staff">Staff (Time Input &amp; ServiceNow Export)</option>
+              <option value="admin">Admin (Full Backend Access)</option>
+            </select>
+          </div>
+          <div class="form-group" id="adminKeyGroup" style="display:none;">
+            <label for="regAdminKey">Admin Passcode *</label>
+            <input type="password" id="regAdminKey" placeholder="Default: UCF-AV-ADMIN" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password (Min 6 characters)</label>
+          <input type="password" id="regPassword" minlength="6" required placeholder="Create password" />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Create @ucf.edu Account &amp; Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION ==================== -->
+  <div id="mainApp" style="display:none;">
+    <header class="site-header">
+      <div class="brand">
+        <h1>AV Classroom Support &amp; Integration</h1>
+        <span class="sub">TimeSync &bull; Automatic Shared Drive Excel &amp; ServiceNow Export</span>
+      </div>
+      <div class="header-actions">
+        <span id="roleBadge" class="badge gold">ADMIN</span>
+        <span id="userBadge" class="badge">Technician</span>
+        <span id="excelStatusBadge" class="badge ok">Shared Drive Auto-Feed: Active</span>
+        <button type="button" class="sm primary" onclick="triggerSharedExcelBackfeed()">Sync from Shared Excel (.xlsx)</button>
+        <button type="button" class="sm black" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
+        <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App</button>
+        <button type="button" class="sm danger" onclick="logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <input type="file" id="sharedExcelBackfeedInput" accept=".xlsx,.xls" style="display:none;" onchange="handleSharedExcelBackfeed(event)" />
+
+    <main id="mainContent" class="container">
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="kpi"><div class="label" id="kpiTotalLabel">Total Hours Logged</div><div class="val" id="kpiTotal">0.00</div></div>
+        <div class="kpi"><div class="label">Sent to Shared Drive</div><div class="val" id="kpiSharedSynced">0.00</div></div>
+        <div class="kpi"><div class="label">Pending ServiceNow Export</div><div class="val" id="kpiPending">0.00</div></div>
+        <div class="kpi"><div class="label">Logged Entries</div><div class="val" id="kpiCount">0</div></div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Application Sections">
+        <button class="tab-btn active" id="tabBtnTracker" onclick="switchTab('trackerTab', this)">1. Time Input</button>
+        <button class="tab-btn" id="tabBtnCalendar" onclick="switchTab('calendarTab', this)">2. Calendar View</button>
+        <button class="tab-btn" id="tabBtnLogs" onclick="switchTab('logsTab', this)">3. Logs &amp; ServiceNow Export</button>
+        <button class="tab-btn admin-only" id="tabBtnBackend" onclick="switchTab('settingsTab', this)">4. Backend &amp; Integrations (Admin)</button>
+        <button class="tab-btn admin-only" id="tabBtnUsers" onclick="switchTab('usersTab', this)">5. User &amp; Role Management (Admin)</button>
+      </nav>
+
+      <!-- ==================== TAB 1: TIME INPUT ==================== -->
+      <div id="trackerTab" class="tab-panel active">
+        <div class="grid-2">
+          <!-- Compact Live Stopwatch -->
+          <div class="card">
+            <h2>Live Classroom Stopwatch</h2>
+            <div class="timer-compact-bar">
+              <div class="timer-readout">
+                <span id="timerClock" class="timer-clock">00:00:00</span>
+                <span id="timerDecimal" class="timer-sub">0.00 hrs</span>
+              </div>
+              <div class="timer-controls">
+                <button type="button" class="sm primary" onclick="startTimer()">Start</button>
+                <button type="button" class="sm" onclick="pauseTimer()">Pause</button>
+                <button type="button" class="sm danger" onclick="resetTimer()">Reset</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label for="swTask">ServiceNow Ticket / Task # *</label>
+                <input type="text" id="swTask" placeholder="INC0010422 or NEW-TICKET" />
+              </div>
+              <div class="form-group">
+                <label for="swRoom">Building &amp; Room *</label>
+                <input type="text" id="swRoom" list="roomSuggestions" placeholder="e.g., CB1-104, HPA-119" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="swCategory">AV Work Category *</label>
+              <select id="swCategory" class="category-select"></select>
+            </div>
+            <div class="form-group">
+              <label for="swNotes">Work Notes</label>
+              <input type="text" id="swNotes" placeholder="Replaced podium HDMI cable, tested Crestron touchpanel..." />
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+              <span class="muted">Automatically feeds Shared Drive Excel &amp; emails receipt.</span>
+              <button type="button" class="primary" onclick="saveStopwatchEntry()">Log Timer Entry</button>
+            </div>
+          </div>
+
+          <!-- Manual Time Entry -->
+          <div class="card gold-top">
+            <h2>Manual Time Entry</h2>
+            <form id="manualEntryForm" onsubmit="saveManualEntry(event)">
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-group">
+                  <label for="manTask">ServiceNow Ticket / Task # *</label>
+                  <input type="text" id="manTask" required placeholder="INC0010519 or NEW-TICKET" />
+                </div>
+                <div class="form-group">
+                  <label for="manRoom">Building &amp; Room *</label>
+                  <input type="text" id="manRoom" list="roomSuggestions" required placeholder="e.g., ENG2-102" />
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-group">
+                  <label for="manCategory">AV Work Category *</label>
+                  <select id="manCategory" class="category-select"></select>
+                </div>
+                <div class="form-group">
+                  <label for="manDate">Work Date *</label>
+                  <input type="date" id="manDate" required />
+                </div>
+              </div>
+
+              <div class="duration-builder">
+                <label style="margin-bottom:5px;">Time Worked (Pick Hours/Minutes, Quick Preset, or Start/End Time) *</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div>
+                    <select id="manHourSelect" onchange="syncManualDurationFromDropdowns()" aria-label="Hours worked">
+                      <option value="0">0 Hours</option>
+                      <option value="1" selected>1 Hour</option>
+                      <option value="2">2 Hours</option>
+                      <option value="3">3 Hours</option>
+                      <option value="4">4 Hours</option>
+                      <option value="5">5 Hours</option>
+                      <option value="6">6 Hours</option>
+                      <option value="7">7 Hours</option>
+                      <option value="8">8 Hours</option>
+                      <option value="9">9 Hours</option>
+                      <option value="10">10 Hours</option>
+                      <option value="11">11 Hours</option>
+                      <option value="12">12 Hours</option>
+                    </select>
+                  </div>
+                  <div>
+                    <select id="manMinSelect" onchange="syncManualDurationFromDropdowns()" aria-label="Minutes worked">
+                      <option value="0" selected>00 Minutes</option>
+                      <option value="5">05 Minutes (0.08h)</option>
+                      <option value="10">10 Minutes (0.17h)</option>
+                      <option value="15">15 Minutes (0.25h)</option>
+                      <option value="20">20 Minutes (0.33h)</option>
+                      <option value="30">30 Minutes (0.50h)</option>
+                      <option value="40">40 Minutes (0.67h)</option>
+                      <option value="45">45 Minutes (0.75h)</option>
+                      <option value="50">50 Minutes (0.83h)</option>
+                      <option value="55">55 Minutes (0.92h)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="quick-pills">
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(0, 15)">15m</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(0, 30)">30m</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(0, 45)">45m</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(1, 0)">1h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(1, 30)">1.5h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(2, 0)">2h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(3, 0)">3h</button>
+                  <button type="button" class="pill-btn" onclick="setQuickDuration(4, 0)">4h</button>
+                </div>
+
+                <details style="margin-top:6px;">
+                  <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:var(--text-secondary);">
+                    Calculate from Start &amp; End Clock Time
+                  </summary>
+                  <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-top:6px; align-items:end;">
+                    <div>
+                      <label style="font-size:0.72rem;">Start Time</label>
+                      <input type="time" id="calcStartTime" value="09:00" />
+                    </div>
+                    <div>
+                      <label style="font-size:0.72rem;">End Time</label>
+                      <input type="time" id="calcEndTime" value="10:30" />
+                    </div>
+                    <button type="button" class="sm black" onclick="applyClockRange()">Apply</button>
+                  </div>
+                </details>
+
+                <div class="duration-summary-bar">
+                  <span>Selected Duration:</span>
+                  <span id="manDurationDisplay">1 hr 00 mins (1.00 hrs)</span>
+                </div>
+                <input type="hidden" id="manHours" value="1.00" />
+              </div>
+
+              <div class="form-group">
+                <label for="manNotes">Work Notes</label>
+                <input type="text" id="manNotes" placeholder="Configured Biamp Tesira DSP and calibrated ceiling mics" />
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                <span class="muted">Automatically feeds Shared Drive Excel &amp; emails receipt.</span>
+                <button type="submit" class="primary">Add Time Entry</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0; border:none; padding:0;" id="recentHeaderTitle">Recent Logged Entries</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="sm" onclick="triggerSharedExcelBackfeed()">Pull from Shared Excel (.xlsx)</button>
+              <button type="button" class="sm admin-only" onclick="loadSampleAVData()">Load Sample AV Data</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Technician</th>
+                  <th>Ticket / Task</th>
+                  <th>Room</th>
+                  <th>AV Category</th>
+                  <th>Hours</th>
+                  <th>Shared Drive</th>
+                  <th>ServiceNow</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recentEntriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: INTERACTIVE CALENDAR VIEW ==================== -->
+      <div id="calendarTab" class="tab-panel">
+        <div class="cal-layout">
+          <div class="card gold-top">
+            <div class="cal-header-bar">
+              <div class="cal-month-title" id="calMonthLabel">December 2026</div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge gold" id="calMonthTotalBadge">Month Total: 0.00 hrs</span>
+                <button type="button" class="sm" onclick="changeCalendarMonth(-1)">&larr; Prev</button>
+                <button type="button" class="sm black" onclick="jumpCalendarToday()">Today</button>
+                <button type="button" class="sm" onclick="changeCalendarMonth(1)">Next &rarr;</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calendarGrid"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+              <h2 style="margin:0; border:none; padding:0;" id="calSelectedDateTitle">Selected Date</h2>
+              <button type="button" class="sm primary" onclick="openCalendarManualPopup()">+ Log Time for Date</button>
+            </div>
+            <p class="muted" id="calSelectedSummary" style="margin-bottom:12px;">Click any day on the calendar to inspect or log time entries.</p>
+            <div id="calDayEntriesList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: LOGS & SERVICENOW EXPORT ==================== -->
+      <div id="logsTab" class="tab-panel">
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+            <h2 style="margin:0; border:none; padding:0;" id="logsTabHeading">Time Logs &amp; ServiceNow Export</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="primary" onclick="triggerSharedExcelBackfeed()">Sync / Pull from Shared Excel (.xlsx)</button>
+              <button type="button" onclick="exportToExcel()">Export ServiceNow Excel (.xlsx)</button>
+              <button type="button" onclick="triggerMasterExcelMerge()">Append to Existing Master Excel (.xlsx)</button>
+              <button type="button" onclick="exportToCSV()">Export CSV</button>
+              <button type="button" class="black" onclick="syncSelectedToServiceNow()">Sync Selected to ServiceNow</button>
+              <button type="button" class="admin-only" onclick="retryPendingSharedDriveSync()">Retry Pending Shared Drive</button>
+            </div>
+          </div>
+
+          <input type="file" id="masterExcelInput" accept=".xlsx,.xls" style="display:none;" onchange="handleMasterExcelMerge(event)" />
+
+          <div class="grid-4" style="margin-bottom:14px;">
+            <div>
+              <label for="filterSearch">Search Ticket / Room / Notes</label>
+              <input type="text" id="filterSearch" oninput="renderAll()" placeholder="Search..." />
+            </div>
+            <div>
+              <label for="filterCategory">Filter by AV Category</label>
+              <select id="filterCategory" onchange="renderAll()"></select>
+            </div>
+            <div>
+              <label for="filterStatus">Filter by ServiceNow Status</label>
+              <select id="filterStatus" onchange="renderAll()">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending Export / Sync</option>
+                <option value="Synced">Synced / Exported</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterDate">Filter by Date</label>
+              <input type="date" id="filterDate" onchange="renderAll()" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)" style="width:auto;" aria-label="Select all entries" /></th>
+                  <th>Date</th>
+                  <th>Technician</th>
+                  <th>Ticket #</th>
+                  <th>Room</th>
+                  <th>AV Category</th>
+                  <th>Hours</th>
+                  <th>Notes</th>
+                  <th>Shared Drive</th>
+                  <th>ServiceNow</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allEntriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
+      <div id="settingsTab" class="tab-panel admin-only">
+        <div class="card gold-top">
+          <h2>Automatic Shared Drive Excel Feed (Pre-Configured for All Users)</h2>
+          <p class="muted" style="margin-bottom:12px;">
+            These integration settings are built directly into the site so every <code>@ucf.edu</code> technician automatically feeds <code>ca213459@ucf.edu</code> without having to configure anything manually.
+          </p>
+          <div class="form-group" style="max-width:480px;">
+            <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email</label>
+            <input type="email" id="cfgExcelFeedEmail" placeholder="ca213459@ucf.edu" />
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="primary" onclick="saveSettings()">Save Shared Drive Settings</button>
+            <button type="button" class="black" onclick="testExcelFeed()">Send Test Row to Shared Drive</button>
+            <button type="button" onclick="triggerSharedExcelBackfeed()">Pull Rows from Shared Excel (.xlsx)</button>
+            <button type="button" onclick="exportRepoSnapshotJson()">Export GitHub Auto-Load Snapshot (data.json)</button>
+            <button type="button" onclick="resetToBuiltInDefaults()">Reset to Built-In Defaults</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- EmailJS Config -->
+          <div class="card">
+            <h2>EmailJS Configuration (Pre-Configured)</h2>
+            <p class="muted" style="margin-bottom:10px;">
+              Pre-loaded for all team devices so time receipts and Shared Drive Excel rows deliver automatically.
+            </p>
+            <div class="form-group">
+              <label for="cfgEmailPublicKey">EmailJS Public Key</label>
+              <input type="text" id="cfgEmailPublicKey" />
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label for="cfgEmailServiceId">Service ID</label>
+                <input type="text" id="cfgEmailServiceId" />
+              </div>
+              <div class="form-group">
+                <label for="cfgEmailTemplateId">Template ID</label>
+                <input type="text" id="cfgEmailTemplateId" />
+              </div>
+            </div>
+            <button type="button" class="primary" onclick="saveSettings()">Save Email Settings</button>
+          </div>
+
+          <!-- ServiceNow REST API Config -->
+          <div class="card">
+            <h2>ServiceNow REST API Configuration</h2>
+            <div class="form-group">
+              <label for="cfgSnUrl">ServiceNow Instance URL</label>
+              <input type="url" id="cfgSnUrl" placeholder="https://ucf.service-now.com" />
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label for="cfgSnTable">Target Table</label>
+                <select id="cfgSnTable">
+                  <option value="task_time_worked">task_time_worked (Task Time Worked)</option>
+                  <option value="time_card">time_card (Time Card)</option>
+                  <option value="incident">incident (Create Incident Tickets)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cfgSnAuthType">Auth Mode</label>
+                <select id="cfgSnAuthType">
+                  <option value="basic">Basic Auth</option>
+                  <option value="bearer">OAuth Bearer Token</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label for="cfgSnUser">Service Account Username</label>
+                <input type="text" id="cfgSnUser" placeholder="svc_av_timesync" />
+              </div>
+              <div class="form-group">
+                <label for="cfgSnPass">Password or Bearer Token</label>
+                <input type="password" id="cfgSnPass" placeholder="••••••••" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; text-transform:none;">
+                <input type="checkbox" id="cfgSnDemoMode" style="width:auto;" checked />
+                Enable Demo Simulation Mode (Marks entries Synced locally without live API credentials)
+              </label>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="primary" onclick="saveSettings()">Save ServiceNow Settings</button>
+              <button type="button" onclick="testServiceNowConnection()">Test ServiceNow Connection</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom AV Categories -->
+        <div class="card">
+          <h2>AV Classroom Support &amp; Integration Work Categories</h2>
+          <div style="display:flex; gap:8px; max-width:540px; margin-bottom:12px;">
+            <input type="text" id="newCategoryInput" placeholder="Add custom AV work category..." />
+            <button type="button" class="primary" onclick="addCustomCategory()">Add</button>
+            <button type="button" onclick="resetDefaultCategories()">Reset Defaults</button>
+          </div>
+          <div id="categoryChipList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 5: USER & ROLE MANAGEMENT (ADMIN ONLY) ==================== -->
+      <div id="usersTab" class="tab-panel admin-only">
+        <div class="card gold-top">
+          <h2>Team Accounts, Role Control &amp; Cross-Device Roster Memory</h2>
+          <p class="muted" style="margin-bottom:14px;">
+            Only <code>@ucf.edu</code> email addresses may register. Accounts mirror automatically across <code>localStorage</code> and <code>IndexedDB</code> to survive routine cache clears.
+          </p>
+
+          <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:16px;">
+            <div class="form-group" style="margin:0; min-width:260px;">
+              <label for="cfgAdminPasscode">Admin Registration Passcode</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="cfgAdminPasscode" placeholder="UCF-AV-ADMIN" />
+                <button type="button" class="primary" onclick="saveAdminPasscode()">Update</button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="black" onclick="exportTeamRoster()">Export Team Roster (.json)</button>
+              <button type="button" onclick="document.getElementById('rosterImportInput').click()">Import Team Roster (.json)</button>
+              <input type="file" id="rosterImportInput" accept=".json" style="display:none;" onchange="importTeamRoster(event)" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Full Name</th>
+                  <th>UCF Email Address</th>
+                  <th>ServiceNow ID</th>
+                  <th>Account Tier</th>
+                  <th>Role Controls</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="ucf-footer">
+      <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
+      <span>Charge On &bull; TimeSync v3.2</span>
+    </footer>
+  </div>
+
+  <datalist id="roomSuggestions"></datalist>
+
+  <!-- ==================== EMAIL OUTBOX MODAL ==================== -->
+  <div id="appModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 id="modalTitle" style="margin:0; border:none; padding:0;">Details</h2>
+        <button type="button" class="sm" onclick="closeModal()">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CALENDAR VIEW MANUAL TIME ENTRY POPUP MODAL ==================== -->
+  <div id="calManualModal" class="modal-backdrop" onclick="if(event.target===this) closeCalendarManualPopup()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calModalHeading">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid var(--bg-page);">
+        <div>
+          <h2 id="calModalHeading" style="margin:0; border:none; padding:0;">Manual Time Entry</h2>
+          <span class="muted" id="calModalSub">Log ticket hours directly for this calendar date.</span>
+        </div>
+        <button type="button" class="sm" onclick="closeCalendarManualPopup()">Close &times;</button>
+      </div>
+
+      <form id="calManualEntryForm" onsubmit="saveCalendarPopupManualEntry(event)">
+        <div class="grid-2-tight">
+          <div class="form-group">
+            <label for="calPopTask">ServiceNow Ticket / Task # *</label>
+            <input type="text" id="calPopTask" required placeholder="INC0010519 or NEW-TICKET" />
+          </div>
+          <div class="form-group">
+            <label for="calPopRoom">Building &amp; Room *</label>
+            <input type="text" id="calPopRoom" list="roomSuggestions" required placeholder="e.g., ENG2-102" />
+          </div>
+        </div>
+
+        <div class="grid-2-tight">
+          <div class="form-group">
+            <label for="calPopCategory">AV Work Category *</label>
+            <select id="calPopCategory" class="category-select"></select>
+          </div>
+          <div class="form-group">
+            <label for="calPopDate">Work Date *</label>
+            <input type="date" id="calPopDate" required />
+          </div>
+        </div>
+
+        <div class="duration-builder">
+          <label style="margin-bottom:5px;">Time Worked (Pick Hours/Minutes, Quick Preset, or Start/End Time) *</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <select id="calPopHourSelect" onchange="syncCalPopupDurationFromDropdowns()" aria-label="Popup hours worked">
+                <option value="0">0 Hours</option>
+                <option value="1" selected>1 Hour</option>
+                <option value="2">2 Hours</option>
+                <option value="3">3 Hours</option>
+                <option value="4">4 Hours</option>
+                <option value="5">5 Hours</option>
+                <option value="6">6 Hours</option>
+                <option value="7">7 Hours</option>
+                <option value="8">8 Hours</option>
+                <option value="9">9 Hours</option>
+                <option value="10">10 Hours</option>
+                <option value="11">11 Hours</option>
+                <option value="12">12 Hours</option>
+              </select>
+            </div>
+            <div>
+              <select id="calPopMinSelect" onchange="syncCalPopupDurationFromDropdowns()" aria-label="Popup minutes worked">
+                <option value="0" selected>00 Minutes</option>
+                <option value="5">05 Minutes (0.08h)</option>
+                <option value="10">10 Minutes (0.17h)</option>
+                <option value="15">15 Minutes (0.25h)</option>
+                <option value="20">20 Minutes (0.33h)</option>
+                <option value="30">30 Minutes (0.50h)</option>
+                <option value="40">40 Minutes (0.67h)</option>
+                <option value="45">45 Minutes (0.75h)</option>
+                <option value="50">50 Minutes (0.83h)</option>
+                <option value="55">55 Minutes (0.92h)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(0, 15)">15m</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(0, 30)">30m</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(0, 45)">45m</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(1, 0)">1h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(1, 30)">1.5h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(2, 0)">2h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(3, 0)">3h</button>
+            <button type="button" class="pill-btn" onclick="setCalPopupQuickDuration(4, 0)">4h</button>
+          </div>
+
+          <details style="margin-top:6px;">
+            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:var(--text-secondary);">
+              Calculate from Start &amp; End Clock Time
+            </summary>
+            <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-top:6px; align-items:end;">
+              <div>
+                <label style="font-size:0.72rem;">Start Time</label>
+                <input type="time" id="calCalcStartTime" value="09:00" />
+              </div>
+              <div>
+                <label style="font-size:0.72rem;">End Time</label>
+                <input type="time" id="calCalcEndTime" value="10:30" />
+              </div>
+              <button type="button" class="sm black" onclick="applyCalPopupClockRange()">Apply</button>
+            </div>
+          </details>
+
+          <div class="duration-summary-bar">
+            <span>Selected Duration:</span>
+            <span id="calPopDurationDisplay">1 hr 00 mins (1.00 hrs)</span>
+          </div>
+          <input type="hidden" id="calPopHours" value="1.00" />
+        </div>
+
+        <div class="form-group">
+          <label for="calPopNotes">Work Notes</label>
+          <input type="text" id="calPopNotes" placeholder="Configured Biamp Tesira DSP and calibrated ceiling mics" />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px; flex-wrap:wrap;">
+          <span class="muted">Automatically feeds Shared Drive Excel &amp; emails receipt.</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="closeCalendarManualPopup()">Cancel</button>
+            <button type="submit" class="black" name="submitAction" value="addAnother">Save &amp; Add Another</button>
+            <button type="submit" class="primary" name="submitAction" value="saveClose">Add Time Entry</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastBanner" role="status" aria-live="polite"></div>
+
+  <script>
+    const DEFAULT_APP_CONFIG = {
+      excelFeedEmail: "ca213459@ucf.edu",
+      emailPublicKey: "qz85VO4hsg5Y43zHV",
+      emailServiceId: "service_01ubrbj",
+      emailTemplateId: "template_tkv0dzm",
+      snUrl: "",
+      snTable: "task_time_worked",
+      snAuthType: "basic",
+      snUser: "",
+      snPass: "",
+      snDemoMode: true,
+      adminPasscode: "UCF-AV-ADMIN"
+    };
+
+    const DEFAULT_AV_CATEGORIES = [
+      "Classroom Support / Break-Fix",
+      "AV System Integration & Install",
+      "Preventive Maintenance & Room Checks",
+      "DSP / Control System Programming",
+      "Equipment Repair & RMA",
+      "Live Event & Lecture Capture Support",
+      "System Design & Site Surveys",
+      "Inventory & Asset Management",
+      "Documentation, Training & Admin"
+    ];
+
+    const STORAGE_KEYS = {
+      USERS: "ucf_av_users_v2",
+      SESSION: "ucf_av_session_v2",
+      ENTRIES: "ucf_av_entries_v2",
+      SETTINGS: "ucf_av_settings_v2",
+      CATEGORIES: "ucf_av_categories_v2",
+      TIMER: "ucf_av_timer_v2",
+      OUTBOX: "ucf_av_outbox_v2"
+    };
+
+    let currentUser = null;
+    let timerInterval = null;
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+    let calSelectedISO = new Date().toISOString().split("T")[0];
+
+    function safeParseJSON(str, fallback) {
+      if (!str || typeof str !== "string") return fallback;
+      try {
+        const parsed = JSON.parse(str);
+        return parsed !== null && parsed !== undefined ? parsed : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    // ==================== DUAL-LAYER INDEXEDDB + LOCALSTORAGE MEMORY ====================
+    const IDB_NAME = "UCF_AV_TimeSync_Vault";
+    const IDB_STORE = "kv_mirror";
+
+    function openVaultDB() {
+      return new Promise(resolve => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function mirrorToVault(key, jsonStr) {
+      try {
+        const db = await openVaultDB();
+        if (!db) return;
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(jsonStr, key);
+      } catch (e) {}
+    }
+
+    async function healFromVaultIfNeeded() {
+      try {
+        const db = await openVaultDB();
+        if (!db) return;
+        const keysToProtect = [STORAGE_KEYS.USERS, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.SETTINGS, STORAGE_KEYS.CATEGORIES, STORAGE_KEYS.SESSION];
+        for (const k of keysToProtect) {
+          if (!localStorage.getItem(k)) {
+            const val = await new Promise(res => {
+              const tx = db.transaction(IDB_STORE, "readonly");
+              const req = tx.objectStore(IDB_STORE).get(k);
+              req.onsuccess = () => res(req.result);
+              req.onerror = () => res(null);
+            });
+            if (val && typeof val === "string") localStorage.setItem(k, val);
+          } else {
+            mirrorToVault(k, localStorage.getItem(k));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function setPersistedJSON(key, obj) {
+      const str = JSON.stringify(obj);
+      localStorage.setItem(key, str);
+      mirrorToVault(key, str);
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await healFromVaultIfNeeded();
+        setPersistedJSON(STORAGE_KEYS.SETTINGS, getSettings());
+        await autoLoadRepoSnapshot();
+        document.getElementById("manDate").value = todayISO();
+        calSelectedISO = todayISO();
+        initCategories();
+        loadSettingsUI();
+        syncManualDurationFromDropdowns();
+        syncCalPopupDurationFromDropdowns();
+        restoreSession();
+        await retryPendingSharedDriveSync(true);
+      } catch (err) {
+        console.error("Startup recovery:", err);
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+        document.getElementById("mainApp").style.display = "none";
+        document.getElementById("authGate").style.display = "flex";
+      }
+    });
+
+    function todayISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.role === "admin";
+    }
+
+    function isValidUcfEmail(email) {
+      return /^[a-z0-9._%+-]+@ucf\.edu$/i.test(String(email || "").trim());
+    }
+
+    function showToast(htmlMsg, duration = 6000) {
+      const el = document.getElementById("toastBanner");
+      el.innerHTML = htmlMsg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, duration);
+    }
+
+    // ==================== TWO-WAY EXCEL BACKFEED & REPO SNAPSHOT SYNC ====================
+    function mergeImportedEntries(incomingRows) {
+      const existing = getEntries();
+      const seenIds = new Set(existing.map(e => String(e.id || "").trim()).filter(Boolean));
+      const seenFingerprints = new Set(
+        existing.map(e => `${e.date}|${String(e.task).toLowerCase()}|${String(e.techEmail).toLowerCase()}|${Number(e.hours).toFixed(2)}`)
+      );
+
+      let added = 0;
+      let updated = 0;
+
+      incomingRows.forEach((raw, idx) => {
+        const task = String(raw.TaskTicket || raw.task || "").trim();
+        const date = normalizeExcelDate(raw.WorkDate || raw.date);
+        const hours = Number(raw.HoursWorked ?? raw.hours ?? 0);
+        if (!task || !date || !Number.isFinite(hours) || hours <= 0) return;
+
+        const id = String(raw.EntryID || raw.id || "").trim() || `xl_${date}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+        const techName = String(raw.Technician || raw.techName || "UCF AV Tech").trim();
+        const techEmail = String(raw.Email || raw.techEmail || "").trim().toLowerCase();
+        const snUser = String(raw.ServiceNowUser || raw.snUser || (techEmail ? techEmail.split("@")[0] : "")).trim();
+        const room = String(raw.RoomBuilding || raw.room || "").trim();
+        const category = String(raw.AVWorkCategory || raw.category || DEFAULT_AV_CATEGORIES[0]).trim();
+        const notes = String(raw.Notes || raw.notes || "").trim();
+        const status = String(raw.ServiceNowStatus || raw.status || "Pending").trim() || "Pending";
+
+        const fingerprint = `${date}|${task.toLowerCase()}|${techEmail}|${hours.toFixed(2)}`;
+
+        if (seenIds.has(id)) {
+          const match = existing.find(e => e.id === id);
+          if (match) {
+            match.excelStatus = "Synced";
+            if (status === "Synced") match.status = "Synced";
+            updated++;
+          }
+          return;
+        }
+
+        if (seenFingerprints.has(fingerprint)) return;
+
+        existing.push({
+          id,
+          techName,
+          techEmail,
+          snUser,
+          task,
+          room,
+          category,
+          hours: +hours.toFixed(2),
+          date,
+          notes,
+          status,
+          excelStatus: "Synced",
+          snSysId: ""
+        });
+        seenIds.add(id);
+        seenFingerprints.add(fingerprint);
+        added++;
+      });
+
+      existing.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      saveEntries(existing);
+      return { added, updated };
+    }
+
+    function normalizeExcelDate(val) {
+      if (!val) return todayISO();
+      if (typeof val === "number") {
+        const utcDays = Math.floor(val - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) return parsed.toISOString().split("T")[0];
+      return todayISO();
+    }
+
+    function triggerSharedExcelBackfeed() {
+      if (!window.XLSX) return alert("Excel library still loading—check internet connection.");
+      document.getElementById("sharedExcelBackfeedInput").click();
+    }
+
+    function handleSharedExcelBackfeed(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const sheetName = wb.SheetNames.includes("Time Entries") ? "Time Entries" : wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+          const { added, updated } = mergeImportedEntries(rows);
+          renderAll();
+          showToast(
+            `<strong style="color:var(--ucf-gold);">Shared Excel Synced to Website!</strong><br>` +
+            `Pulled <strong>${added}</strong> new entry(ies) and verified <strong>${updated}</strong> existing row(s) from <em>${escapeHtml(file.name)}</em>.`
+          );
+        } catch (err) {
+          console.error(err);
+          alert("Unable to read that Excel file. Confirm it is a valid .xlsx workbook.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function autoLoadRepoSnapshot() {
+      try {
+        const resp = await fetch("./data.json", { cache: "no-store" });
+        if (!resp.ok) return;
+        const payload = await resp.json();
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
+        if (rows.length > 0) {
+          mergeImportedEntries(rows);
+        }
+      } catch (e) {}
+    }
+
+    function exportRepoSnapshotJson() {
+      if (!isAdmin()) return;
+      const entries = getEntries();
+      const snapshot = {
+        exportedAt: new Date().toISOString(),
+        entries
+      };
+      downloadBlob(JSON.stringify(snapshot, null, 2), "data.json", "application/json");
+      showToast("<strong style='color:var(--ucf-gold);'>Exported data.json!</strong> Upload this file to your GitHub repo root so all devices auto-load these entries.");
+    }
+
+    // ==================== INTERACTIVE MONTHLY CALENDAR & POPUP FORM ====================
+    function changeCalendarMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) {
+        calViewMonth = 11;
+        calViewYear -= 1;
+      } else if (calViewMonth > 11) {
+        calViewMonth = 0;
+        calViewYear += 1;
+      }
+      renderCalendar();
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      calViewYear = now.getFullYear();
+      calViewMonth = now.getMonth();
+      calSelectedISO = todayISO();
+      renderCalendar();
+    }
+
+    function selectCalendarDate(isoDate) {
+      calSelectedISO = isoDate;
+      renderCalendar();
+    }
+
+    function openCalendarManualPopup() {
+      document.getElementById("calPopDate").value = calSelectedISO;
+      document.getElementById("calModalHeading").textContent = `Manual Time Entry — ${calSelectedISO}`;
+      syncCalPopupDurationFromDropdowns();
+      document.getElementById("calManualModal").classList.add("open");
+      setTimeout(() => document.getElementById("calPopTask").focus(), 40);
+    }
+
+    function closeCalendarManualPopup() {
+      document.getElementById("calManualModal").classList.remove("open");
+    }
+
+    function syncCalPopupDurationFromDropdowns() {
+      const hrs = parseInt(document.getElementById("calPopHourSelect").value, 10) || 0;
+      const mins = parseInt(document.getElementById("calPopMinSelect").value, 10) || 0;
+      const totalDecimal = +(hrs + mins / 60).toFixed(2);
+      document.getElementById("calPopHours").value = totalDecimal.toFixed(2);
+      const minStr = String(mins).padStart(2, "0");
+      document.getElementById("calPopDurationDisplay").textContent = `${hrs} hr ${minStr} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    function setCalPopupQuickDuration(hrs, mins) {
+      document.getElementById("calPopHourSelect").value = String(hrs);
+      document.getElementById("calPopMinSelect").value = String(mins);
+      syncCalPopupDurationFromDropdowns();
+    }
+
+    function applyCalPopupClockRange() {
+      const startStr = document.getElementById("calCalcStartTime").value;
+      const endStr = document.getElementById("calCalcEndTime").value;
+      if (!startStr || !endStr) return alert("Enter both Start Time and End Time.");
+
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+      if (diffMins <= 0) return alert("End Time must be later than Start Time.");
+
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      const totalDecimal = +(diffMins / 60).toFixed(2);
+
+      if (hrs <= 12) document.getElementById("calPopHourSelect").value = String(hrs);
+      const nearestMin = [0, 5, 10, 15, 20, 30, 40, 45, 50, 55].reduce((prev, curr) =>
+        Math.abs(curr - mins) < Math.abs(prev - mins) ? curr : prev
+      );
+      document.getElementById("calPopMinSelect").value = String(nearestMin);
+      document.getElementById("calPopHours").value = totalDecimal.toFixed(2);
+      document.getElementById("calPopDurationDisplay").textContent =
+        `${hrs} hr ${String(mins).padStart(2, "0")} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    async function saveCalendarPopupManualEntry(e) {
+      e.preventDefault();
+      const submitter = e.submitter;
+      const action = submitter ? submitter.value : "saveClose";
+
+      const task = document.getElementById("calPopTask").value.trim();
+      const room = document.getElementById("calPopRoom").value.trim();
+      const category = document.getElementById("calPopCategory").value;
+      const hours = parseFloat(document.getElementById("calPopHours").value);
+      const date = document.getElementById("calPopDate").value;
+      const notes = document.getElementById("calPopNotes").value.trim();
+
+      if (!Number.isFinite(hours) || hours <= 0) return alert("Please select a valid duration greater than 0 minutes.");
+
+      await recordEntry({ task, room, category, hours: +hours.toFixed(2), date, notes });
+      document.getElementById("calManualEntryForm").reset();
+      document.getElementById("calPopDate").value = date;
+      setCalPopupQuickDuration(1, 0);
+
+      if (action === "saveClose") {
+        closeCalendarManualPopup();
+      } else {
+        document.getElementById("calPopTask").focus();
+      }
+    }
+
+    function renderCalendar() {
+      if (!currentUser) return;
+      const entries = getVisibleEntries();
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      document.getElementById("calMonthLabel").textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+      const prefix = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}`;
+      const monthEntries = entries.filter(e => String(e.date || "").startsWith(prefix));
+      const monthHours = monthEntries.reduce((s, e) => s + Number(e.hours || 0), 0);
+      document.getElementById("calMonthTotalBadge").textContent = `Month Total: ${monthHours.toFixed(2)} hrs`;
+
+      const byDate = {};
+      entries.forEach(e => {
+        if (!byDate[e.date]) byDate[e.date] = [];
+        byDate[e.date].push(e);
+      });
+
+      const firstDayIdx = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const todayStr = todayISO();
+
+      const dows = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+      for (let i = 0; i < firstDayIdx; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${prefix}-${String(day).padStart(2, "0")}`;
+        const dayItems = byDate[iso] || [];
+        const dayHrs = dayItems.reduce((s, e) => s + Number(e.hours || 0), 0);
+        const classes = ["cal-cell"];
+        if (iso === todayStr) classes.push("today");
+        if (iso === calSelectedISO) classes.push("selected");
+
+        const chips = dayItems.slice(0, 2).map(it =>
+          `<div class="cal-ticket-chip">${escapeHtml(it.task)} (${Number(it.hours).toFixed(2)}h)</div>`
+        ).join("");
+        const moreChip = dayItems.length > 2
+          ? `<div class="cal-ticket-chip" style="font-weight:700;">+${dayItems.length - 2} more</div>`
+          : "";
+
+        html += `
+          <div class="${classes.join(" ")}" onclick="selectCalendarDate('${iso}')">
+            <div class="cal-day-top">
+              <span class="cal-day-num">${day}</span>
+              ${dayHrs > 0 ? `<span class="cal-hrs-badge">${dayHrs.toFixed(2)}h</span>` : ""}
+            </div>
+            <div class="cal-tickets">${chips}${moreChip}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById("calendarGrid").innerHTML = html;
+
+      const selItems = byDate[calSelectedISO] || [];
+      const selHrs = selItems.reduce((s, e) => s + Number(e.hours || 0), 0);
+      document.getElementById("calSelectedDateTitle").textContent = calSelectedISO;
+      document.getElementById("calSelectedSummary").textContent =
+        `${selItems.length} entry(ies) totaling ${selHrs.toFixed(2)} hrs on ${calSelectedISO}.`;
+
+      document.getElementById("calDayEntriesList").innerHTML = selItems.length === 0
+        ? `<p class="muted">No hours logged on this date yet. Click <strong>+ Log Time for Date</strong> above to add one.</p>`
+        : selItems.map(e => `
+          <div style="border:1px solid var(--border); border-left:4px solid var(--ucf-gold); border-radius:4px; padding:10px; margin-bottom:8px; background:var(--bg-subtle);">
+            <div style="display:flex; justify-content:space-between; font-weight:800; font-size:0.86rem;">
+              <span>${escapeHtml(e.task)} &bull; ${escapeHtml(e.room || "N/A")}</span>
+              <span>${Number(e.hours).toFixed(2)} hrs</span>
+            </div>
+            <div class="muted">${escapeHtml(e.category)} &bull; ${escapeHtml(e.techName)}</div>
+            ${e.notes ? `<div style="font-size:0.82rem; margin-top:4px;">${escapeHtml(e.notes)}</div>` : ""}
+          </div>
+        `).join("");
+    }
+
+    // ==================== MANUAL DURATION HELPERS (TAB 1) ====================
+    function syncManualDurationFromDropdowns() {
+      const hrs = parseInt(document.getElementById("manHourSelect").value, 10) || 0;
+      const mins = parseInt(document.getElementById("manMinSelect").value, 10) || 0;
+      const totalDecimal = +(hrs + mins / 60).toFixed(2);
+      document.getElementById("manHours").value = totalDecimal.toFixed(2);
+      const minStr = String(mins).padStart(2, "0");
+      document.getElementById("manDurationDisplay").textContent = `${hrs} hr ${minStr} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    function setQuickDuration(hrs, mins) {
+      document.getElementById("manHourSelect").value = String(hrs);
+      document.getElementById("manMinSelect").value = String(mins);
+      syncManualDurationFromDropdowns();
+    }
+
+    function applyClockRange() {
+      const startStr = document.getElementById("calcStartTime").value;
+      const endStr = document.getElementById("calcEndTime").value;
+      if (!startStr || !endStr) return alert("Enter both Start Time and End Time.");
+
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+      if (diffMins <= 0) return alert("End Time must be later than Start Time.");
+
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      const totalDecimal = +(diffMins / 60).toFixed(2);
+
+      if (hrs <= 12) document.getElementById("manHourSelect").value = String(hrs);
+      const nearestMin = [0, 5, 10, 15, 20, 30, 40, 45, 50, 55].reduce((prev, curr) =>
+        Math.abs(curr - mins) < Math.abs(prev - mins) ? curr : prev
+      );
+      document.getElementById("manMinSelect").value = String(nearestMin);
+      document.getElementById("manHours").value = totalDecimal.toFixed(2);
+      document.getElementById("manDurationDisplay").textContent =
+        `${hrs} hr ${String(mins).padStart(2, "0")} mins (${totalDecimal.toFixed(2)} hrs)`;
+    }
+
+    // ==================== TWO-TIER & @UCF.EDU AUTHENTICATION ====================
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function getUsers() {
+      const list = safeParseJSON(localStorage.getItem(STORAGE_KEYS.USERS), []);
+      return Array.isArray(list) ? list : [];
+    }
+
+    function saveUsers(users) {
+      setPersistedJSON(STORAGE_KEYS.USERS, users);
+    }
+
+    function toggleAuthMode(mode) {
+      document.getElementById("quickLoginForm").style.display = mode === "quickLogin" ? "block" : "none";
+      document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
+      document.getElementById("registerForm").style.display = mode === "register" ? "block" : "none";
+      document.getElementById("showQuickLoginBtn").className = mode === "quickLogin" ? "black" : "";
+      document.getElementById("showLoginBtn").className = mode === "login" ? "black" : "";
+      document.getElementById("showRegBtn").className = mode === "register" ? "black" : "";
+    }
+
+    function toggleAdminKeyField() {
+      const role = document.getElementById("regRole").value;
+      const users = getUsers();
+      document.getElementById("adminKeyGroup").style.display = (role === "admin" && users.length > 0) ? "block" : "none";
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const snUser = document.getElementById("regSnUser").value.trim();
+      let role = document.getElementById("regRole").value;
+      const adminKeyInput = document.getElementById("regAdminKey").value.trim();
+      const pass = document.getElementById("regPassword").value;
+
+      if (!isValidUcfEmail(email)) {
+        alert("Only @ucf.edu email addresses are permitted to create accounts.");
+        return;
+      }
+
+      const users = getUsers();
+      if (users.some(u => u.email === email)) {
+        alert("An account with this @ucf.edu email already exists. Please sign in.");
+        toggleAuthMode("login");
+        return;
+      }
+
+      if (users.length === 0) {
+        role = "admin";
+      } else if (role === "admin") {
+        const expectedPasscode = getSettings().adminPasscode || DEFAULT_APP_CONFIG.adminPasscode;
+        if (adminKeyInput !== expectedPasscode) {
+          alert("Invalid Admin Passcode. Choose 'Staff' or enter the valid Admin Passcode.");
+          return;
+        }
+      }
+
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, "0")).join("");
+      const passHash = await sha256Hex(salt + ":" + pass);
+
+      const newUser = {
+        id: "u_" + Date.now(),
+        name,
+        email,
+        snUser: snUser || email.split("@")[0],
+        role,
+        salt,
+        passHash
+      };
+      users.push(newUser);
+      saveUsers(users);
+      setSession(newUser);
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPassword").value;
+
+      if (!isValidUcfEmail(email)) {
+        return alert("Only @ucf.edu email addresses are permitted.");
+      }
+
+      const user = getUsers().find(u => u.email === email);
+      if (!user) return alert("No local password account found on this device. Use 'Quick Email Sign In' or 'Create Account'.");
+      const checkHash = await sha256Hex(user.salt + ":" + pass);
+      if (checkHash !== user.passHash) return alert("Incorrect password. You can also sign in using 'Quick Email Sign In'.");
+      setSession(user);
+    }
+
+    function handleQuickEmailLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById("quickLoginName").value.trim();
+      const email = document.getElementById("quickLoginEmail").value.trim().toLowerCase();
+      if (!name || !email) return;
+
+      if (!isValidUcfEmail(email)) {
+        alert("Only @ucf.edu email addresses can sign in or create accounts.");
+        return;
+      }
+
+      const users = getUsers();
+      let user = users.find(u => u.email === email);
+      if (!user) {
+        user = {
+          id: "u_" + Date.now(),
+          name,
+          email,
+          snUser: email.split("@")[0],
+          role: users.length === 0 ? "admin" : "staff",
+          salt: "quick",
+          passHash: ""
+        };
+        users.push(user);
+        saveUsers(users);
+      } else if (name && user.name !== name) {
+        user.name = name;
+        saveUsers(users);
+      }
+      setSession(user);
+    }
+
+    async function loginDemoAccount(tier) {
+      const users = getUsers();
+      const email = tier === "admin" ? "av.admin@ucf.edu" : "av.staff@ucf.edu";
+      let user = users.find(u => u.email === email);
+      if (!user) {
+        const salt = "ucfsalt";
+        const passHash = await sha256Hex(salt + ":demo123");
+        user = {
+          id: "u_demo_" + tier,
+          name: tier === "admin" ? "Alex Morgan (AV Admin)" : "Jordan Rivera (AV Staff)",
+          email,
+          snUser: tier === "admin" ? "amorgan" : "jrivera",
+          role: tier,
+          salt,
+          passHash
+        };
+        users.push(user);
+        saveUsers(users);
+      }
+      setSession(user);
+    }
+
+    function setSession(user) {
+      if (!user || !isValidUcfEmail(user.email)) {
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+        document.getElementById("mainApp").style.display = "none";
+        document.getElementById("authGate").style.display = "flex";
+        return;
+      }
+
+      currentUser = {
+        id: user.id || "u_" + Date.now(),
+        name: user.name || user.email.split("@")[0],
+        email: user.email,
+        snUser: user.snUser || user.email.split("@")[0],
+        role: user.role || "staff"
+      };
+      setPersistedJSON(STORAGE_KEYS.SESSION, currentUser);
+
+      const adminFlag = isAdmin();
+      const roleBadge = document.getElementById("roleBadge");
+      roleBadge.textContent = adminFlag ? "ADMIN ACCOUNT" : "STAFF ACCOUNT";
+      roleBadge.className = adminFlag ? "badge gold" : "badge staff";
+      document.getElementById("userBadge").textContent = `${currentUser.name} (${currentUser.email})`;
+
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.style.display = adminFlag ? "" : "none";
+      });
+
+      document.getElementById("kpiTotalLabel").textContent = adminFlag ? "Team Total Hours" : "My Logged Hours";
+      document.getElementById("recentHeaderTitle").textContent = adminFlag ? "Recent Team Entries" : "My Recent Logged Entries";
+      document.getElementById("logsTabHeading").textContent = adminFlag
+        ? "Team Logs, Shared Drive & ServiceNow Export"
+        : "My Time Logs & ServiceNow Export";
+
+      switchTab("trackerTab", document.getElementById("tabBtnTracker"));
+
+      restoreTimerState();
+      renderAll();
+      updateOutboxCount();
+
+      // Only hide login screen AFTER mainApp has rendered cleanly
+      document.getElementById("authGate").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+    }
+
+    function restoreSession() {
+      const saved = localStorage.getItem(STORAGE_KEYS.SESSION);
+      if (!saved) return;
+      const parsed = safeParseJSON(saved, null);
+      if (!parsed || !isValidUcfEmail(parsed.email)) {
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+        return;
+      }
+      const latest = getUsers().find(u => u.email === parsed.email);
+      setSession(latest || parsed);
+    }
+
+    function logout() {
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      mirrorToVault(STORAGE_KEYS.SESSION, "");
+      currentUser = null;
+      clearInterval(timerInterval);
+      document.getElementById("mainApp").style.display = "none";
+      document.getElementById("authGate").style.display = "flex";
+    }
+
+    // ==================== ADMIN USER MANAGEMENT & ROSTER BACKUP ====================
+    function renderUsersTable() {
+      if (!isAdmin()) return;
+      const users = getUsers();
+      const tbody = document.getElementById("usersTableBody");
+      tbody.innerHTML = users.map(u => {
+        const isSelf = u.email === currentUser.email;
+        const nextRole = u.role === "admin" ? "staff" : "admin";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(u.name)}</strong> ${isSelf ? '<span class="muted">(You)</span>' : ''}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.snUser || "—")}</td>
+            <td><span class="pill ${u.role === 'admin' ? 'synced' : 'pending'}">${escapeHtml((u.role || 'staff').toUpperCase())}</span></td>
+            <td>
+              ${isSelf ? '<span class="muted">Active Admin Session</span>' : `
+                <button type="button" class="sm" onclick="changeUserRole('${u.id}', '${nextRole}')">
+                  Make ${nextRole === 'admin' ? 'Admin' : 'Staff'}
+                </button>
+                <button type="button" class="sm danger" onclick="deleteUserAccount('${u.id}')">Remove</button>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function changeUserRole(userId, newRole) {
+      if (!isAdmin()) return;
+      const users = getUsers();
+      const target = users.find(u => u.id === userId);
+      if (!target) return;
+      target.role = newRole;
+      saveUsers(users);
+      renderUsersTable();
+      showToast(`Updated <strong>${escapeHtml(target.name)}</strong> to <strong>${newRole.toUpperCase()}</strong>.`);
+    }
+
+    function deleteUserAccount(userId) {
+      if (!isAdmin()) return;
+      if (!confirm("Remove this user account?")) return;
+      saveUsers(getUsers().filter(u => u.id !== userId));
+      renderUsersTable();
+    }
+
+    function saveAdminPasscode() {
+      if (!isAdmin()) return;
+      const code = document.getElementById("cfgAdminPasscode").value.trim();
+      if (!code) return alert("Enter a non-empty Admin Passcode.");
+      const s = getSettings();
+      s.adminPasscode = code;
+      setPersistedJSON(STORAGE_KEYS.SETTINGS, s);
+      showToast("Admin registration passcode updated.");
+    }
+
+    function exportTeamRoster() {
+      if (!isAdmin()) return;
+      const bundle = {
+        exportedAt: new Date().toISOString(),
+        users: getUsers(),
+        settings: getSettings(),
+        categories: getCategories()
+      };
+      downloadBlob(JSON.stringify(bundle, null, 2), `UCF_AV_Team_Roster_${todayISO()}.json`, "application/json");
+      showToast("Exported Team Roster & Settings backup (.json).");
+    }
+
+    function importTeamRoster(e) {
+      if (!isAdmin()) return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (Array.isArray(data.users)) {
+            const existing = getUsers();
+            const merged = [...existing];
+            data.users.forEach(u => {
+              if (isValidUcfEmail(u.email) && !merged.some(m => m.email === u.email)) {
+                merged.push(u);
+              }
+            });
+            saveUsers(merged);
+          }
+          if (data.settings) {
+            setPersistedJSON(STORAGE_KEYS.SETTINGS, data.settings);
+            loadSettingsUI();
+          }
+          if (Array.isArray(data.categories)) {
+            setPersistedJSON(STORAGE_KEYS.CATEGORIES, data.categories);
+            initCategories();
+          }
+          renderUsersTable();
+          showToast("Team Roster & Settings restored successfully.");
+        } catch {
+          alert("Invalid Team Roster JSON file.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== EMAIL DISPATCH & OUTBOX ====================
+    async function dispatchEmail({ to, toName, subject, message, silent = false }) {
+      const outbox = safeParseJSON(localStorage.getItem(STORAGE_KEYS.OUTBOX), []);
+      const settings = getSettings();
+      let deliveryStatus = "Simulated (Local Outbox)";
+      let ok = false;
+
+      if (settings.emailPublicKey && settings.emailServiceId && settings.emailTemplateId) {
+        try {
+          const resp = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              service_id: settings.emailServiceId,
+              template_id: settings.emailTemplateId,
+              user_id: settings.emailPublicKey,
+              template_params: {
+                to_email: to,
+                to_name: toName,
+                subject: subject,
+                message: message
+              }
+            })
+          });
+          ok = resp.ok;
+          deliveryStatus = resp.ok ? "Sent via EmailJS" : "EmailJS Error (Saved in Outbox)";
+        } catch {
+          deliveryStatus = "Offline Fallback (Saved in Outbox)";
+        }
+      }
+
+      outbox.unshift({
+        id: "mail_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        timestamp: new Date().toLocaleString(),
+        to,
+        subject,
+        message,
+        deliveryStatus
+      });
+      localStorage.setItem(STORAGE_KEYS.OUTBOX, JSON.stringify(outbox.slice(0, 50)));
+      updateOutboxCount();
+
+      if (!silent) {
+        showToast(`<strong style="color:var(--ucf-gold);">Time Logged &amp; Receipt Sent (${deliveryStatus})</strong><br>${subject}`);
+      }
+      return ok;
+    }
+
+    function updateOutboxCount() {
+      const outbox = safeParseJSON(localStorage.getItem(STORAGE_KEYS.OUTBOX), []);
+      document.getElementById("outboxCount").textContent = Array.isArray(outbox) ? outbox.length : 0;
+    }
+
+    function openOutboxModal() {
+      const outbox = safeParseJSON(localStorage.getItem(STORAGE_KEYS.OUTBOX), []);
+      document.getElementById("modalTitle").textContent = "Email Outbox (Time Receipts & Shared Drive Feed)";
+      if (!Array.isArray(outbox) || outbox.length === 0) {
+        document.getElementById("modalBody").innerHTML = `<p class="muted">No emails sent yet.</p>`;
+      } else {
+        document.getElementById("modalBody").innerHTML = outbox.map(m => `
+          <div style="border:1px solid var(--border); border-left:4px solid var(--ucf-gold); border-radius:4px; padding:12px; margin-bottom:10px; background:var(--bg-subtle);">
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--text-secondary);">
+              <span>To: <strong>${escapeHtml(m.to)}</strong></span>
+              <span>${escapeHtml(m.timestamp)} &bull; ${escapeHtml(m.deliveryStatus)}</span>
+            </div>
+            <div style="font-weight:700; color:var(--ucf-black); margin:4px 0;">${escapeHtml(m.subject)}</div>
+            <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.84rem; color:var(--text-primary);">${escapeHtml(m.message)}</pre>
+          </div>
+        `).join("");
+      }
+      document.getElementById("appModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("appModal").classList.remove("open");
+    }
+
+    // ==================== HTML-SAFE JSON PAYLOAD FOR POWER AUTOMATE ====================
+    function sanitizeJsonField(val) {
+      return String(val || "")
+        .replace(/[<>]/g, "")
+        .replace(/[\r\n\t]+/g, " ")
+        .trim();
+    }
+
+    function buildExcelRowPayload(entry) {
+      return {
+        EntryID: sanitizeJsonField(entry.id),
+        WorkDate: sanitizeJsonField(entry.date),
+        Technician: sanitizeJsonField(entry.techName),
+        Email: sanitizeJsonField(entry.techEmail),
+        ServiceNowUser: sanitizeJsonField(entry.snUser),
+        TaskTicket: sanitizeJsonField(entry.task),
+        RoomBuilding: sanitizeJsonField(entry.room),
+        AVWorkCategory: sanitizeJsonField(entry.category),
+        HoursWorked: Number(entry.hours) || 0,
+        Notes: sanitizeJsonField(entry.notes),
+        ServiceNowStatus: sanitizeJsonField(entry.status || "Pending")
+      };
+    }
+
+    async function sendEntryToSharedDrive(entry) {
+      const cfg = getSettings();
+      if (cfg.excelFeedEmail) {
+        const cleanJsonString = JSON.stringify(buildExcelRowPayload(entry));
+        const sent = await dispatchEmail({
+          to: cfg.excelFeedEmail,
+          toName: "AV Shared Drive Excel Automation",
+          subject: "AV-TIMESYNC-ROW",
+          message: cleanJsonString,
+          silent: true
+        });
+        return sent ? "Synced" : "Pending";
+      }
+      return "Pending";
+    }
+
+    async function retryPendingSharedDriveSync(quiet = false) {
+      const entries = getEntries();
+      const pending = entries.filter(e => e.excelStatus !== "Synced");
+      if (pending.length === 0) {
+        if (!quiet) showToast("All entries are already sent to Shared Drive.");
+        return;
+      }
+
+      let syncedNow = 0;
+      for (const entry of pending) {
+        const res = await sendEntryToSharedDrive(entry);
+        if (res === "Synced") {
+          entry.excelStatus = "Synced";
+          syncedNow++;
+        }
+      }
+      if (syncedNow > 0) {
+        saveEntries(entries);
+        renderAll();
+        showToast(`<strong style="color:var(--ucf-gold);">Shared Drive Auto-Sync:</strong> Sent ${syncedNow} pending entry(ies).`);
+      } else if (!quiet) {
+        alert("No entries could be sent yet. Check internet connection or EmailJS status.");
+      }
+    }
+
+    async function testExcelFeed() {
+      if (!isAdmin()) return;
+      saveSettings();
+      const testEntry = {
+        id: "test_" + Date.now(),
+        date: todayISO(),
+        techName: currentUser.name,
+        techEmail: currentUser.email,
+        snUser: currentUser.snUser,
+        task: "TEST-CONNECTION",
+        room: "TEST-ROOM",
+        category: "Classroom Support / Break-Fix",
+        hours: 0.25,
+        notes: "Test row from UCF AV TimeSync",
+        status: "Test"
+      };
+      const status = await sendEntryToSharedDrive(testEntry);
+      if (status === "Synced") {
+        alert("Success! Test row sent with subject 'AV-TIMESYNC-ROW'. Power Automate will add it to Table1 within ~1 minute.");
+      } else {
+        alert("Test payload saved in Email Outbox. Check internet connection or EmailJS quota.");
+      }
+    }
+
+    // ==================== DIRECT MASTER EXCEL (.XLSX) APPEND / MERGE ====================
+    function triggerMasterExcelMerge() {
+      if (!window.XLSX) return alert("Excel library still loading—check internet connection.");
+      document.getElementById("masterExcelInput").click();
+    }
+
+    function handleMasterExcelMerge(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const sheetName = wb.SheetNames.includes("Time Entries") ? "Time Entries" : wb.SheetNames[0];
+          const existingRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+          const existingIds = new Set(existingRows.map(r => String(r.EntryID || "").trim()).filter(Boolean));
+
+          const visible = getVisibleEntries();
+          let addedCount = 0;
+
+          visible.forEach(entry => {
+            if (!existingIds.has(entry.id)) {
+              existingRows.push({
+                "EntryID": entry.id,
+                "WorkDate": entry.date,
+                "Technician": entry.techName,
+                "Email": entry.techEmail,
+                "ServiceNowUser": entry.snUser || "",
+                "TaskTicket": entry.task,
+                "RoomBuilding": entry.room || "",
+                "AVWorkCategory": entry.category,
+                "HoursWorked": Number(entry.hours),
+                "Notes": entry.notes || "",
+                "ServiceNowStatus": entry.status
+              });
+              entry.excelStatus = "Synced";
+              addedCount++;
+            }
+          });
+
+          const all = getEntries();
+          all.forEach(a => {
+            if (visible.some(v => v.id === a.id)) a.excelStatus = "Synced";
+          });
+          saveEntries(all);
+          renderAll();
+
+          wb.Sheets[sheetName] = XLSX.utils.json_to_sheet(existingRows);
+          XLSX.writeFile(wb, file.name);
+          showToast(`<strong style="color:var(--ucf-gold);">Master Excel Updated:</strong> Appended ${addedCount} new row(s) into <em>${escapeHtml(file.name)}</em>.`);
+        } catch (err) {
+          console.error(err);
+          alert("Unable to read that Excel file. Ensure it is a valid .xlsx workbook.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // ==================== STOPWATCH LOGIC ====================
+    function getTimerState() {
+      return safeParseJSON(localStorage.getItem(STORAGE_KEYS.TIMER), { running: false, startTime: 0, accumulatedMs: 0 });
+    }
+
+    function saveTimerState(state) {
+      localStorage.setItem(STORAGE_KEYS.TIMER, JSON.stringify(state));
+    }
+
+    function startTimer() {
+      const st = getTimerState();
+      if (st.running) return;
+      st.running = true;
+      st.startTime = Date.now();
+      saveTimerState(st);
+      runTimerLoop();
+    }
+
+    function pauseTimer() {
+      const st = getTimerState();
+      if (!st.running) return;
+      st.accumulatedMs += Date.now() - st.startTime;
+      st.running = false;
+      st.startTime = 0;
+      saveTimerState(st);
+      clearInterval(timerInterval);
+      updateTimerDisplay();
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      saveTimerState({ running: false, startTime: 0, accumulatedMs: 0 });
+      updateTimerDisplay();
+    }
+
+    function restoreTimerState() {
+      updateTimerDisplay();
+      if (getTimerState().running) runTimerLoop();
+    }
+
+    function runTimerLoop() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimerDisplay, 500);
+    }
+
+    function getElapsedMs() {
+      const st = getTimerState();
+      return st.accumulatedMs + (st.running ? Date.now() - st.startTime : 0);
+    }
+
+    function updateTimerDisplay() {
+      const totalSec = Math.floor(getElapsedMs() / 1000);
+      const hh = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const ss = String(totalSec % 60).padStart(2, "0");
+      const dec = (totalSec / 3600).toFixed(2);
+      document.getElementById("timerClock").textContent = `${hh}:${mm}:${ss}`;
+      document.getElementById("timerDecimal").textContent = `${dec} hrs`;
+    }
+
+    // ==================== ONE-CLICK SAVE TIME ENTRIES ====================
+    async function saveStopwatchEntry() {
+      const task = document.getElementById("swTask").value.trim();
+      const room = document.getElementById("swRoom").value.trim();
+      const category = document.getElementById("swCategory").value;
+      const notes = document.getElementById("swNotes").value.trim();
+
+      if (!task || !room) return alert("Please enter both ServiceNow Ticket/Task # and Building & Room.");
+      if (getElapsedMs() < 10000) return alert("Please run the timer for at least 10 seconds before logging.");
+      const hours = Math.max(0.01, +(getElapsedMs() / 3600000).toFixed(2));
+
+      await recordEntry({ task, room, category, hours, date: todayISO(), notes });
+      resetTimer();
+      document.getElementById("swTask").value = "";
+      document.getElementById("swRoom").value = "";
+      document.getElementById("swNotes").value = "";
+    }
+
+    async function saveManualEntry(e) {
+      e.preventDefault();
+      const task = document.getElementById("manTask").value.trim();
+      const room = document.getElementById("manRoom").value.trim();
+      const category = document.getElementById("manCategory").value;
+      const hours = parseFloat(document.getElementById("manHours").value);
+      const date = document.getElementById("manDate").value;
+      const notes = document.getElementById("manNotes").value.trim();
+
+      if (!Number.isFinite(hours) || hours <= 0) return alert("Please select a valid duration greater than 0 minutes.");
+
+      await recordEntry({ task, room, category, hours: +hours.toFixed(2), date, notes });
+      document.getElementById("manualEntryForm").reset();
+      document.getElementById("manDate").value = todayISO();
+      setQuickDuration(1, 0);
+    }
+
+    async function recordEntry({ task, room, category, hours, date, notes }) {
+      const entry = {
+        id: "ent_" + Date.now(),
+        techName: currentUser.name,
+        techEmail: currentUser.email,
+        snUser: currentUser.snUser,
+        task,
+        room,
+        category,
+        hours,
+        date,
+        notes,
+        status: "Pending",
+        excelStatus: "Pending",
+        snSysId: ""
+      };
+
+      entry.excelStatus = await sendEntryToSharedDrive(entry);
+
+      const entries = getEntries();
+      entries.unshift(entry);
+      saveEntries(entries);
+      calSelectedISO = date;
+      renderAll();
+
+      const sharedDriveMsg = entry.excelStatus === "Synced"
+        ? "\n• Shared Drive Excel: Automatically sent to Teams/OneDrive spreadsheet."
+        : "\n• Shared Drive Excel: Queued locally.";
+
+      await dispatchEmail({
+        to: currentUser.email,
+        toName: currentUser.name,
+        subject: `UCF AV Time Added: ${hours} hrs on ${task}`,
+        message: [
+          `Hello ${currentUser.name},`,
+          ``,
+          `Confirmation that new time was added to your UCF AV TimeSync account:`,
+          `• Ticket / Task: ${task}`,
+          `• AV Category: ${category}`,
+          `• Building & Room: ${room || "N/A"}`,
+          `• Hours Added: ${hours} hrs`,
+          `• Work Date: ${date}`,
+          `• Notes: ${notes || "None"}${sharedDriveMsg}`
+        ].join("\n")
+      });
+    }
+
+    function getEntries() {
+      const list = safeParseJSON(localStorage.getItem(STORAGE_KEYS.ENTRIES), []);
+      return Array.isArray(list) ? list : [];
+    }
+
+    function getVisibleEntries() {
+      const all = getEntries();
+      if (isAdmin()) return all;
+      return all.filter(e => e.techEmail === currentUser.email);
+    }
+
+    function saveEntries(entries) {
+      setPersistedJSON(STORAGE_KEYS.ENTRIES, entries);
+    }
+
+    function deleteEntry(id) {
+      const all = getEntries();
+      const target = all.find(e => e.id === id);
+      if (!target) return;
+      if (!isAdmin() && target.techEmail !== currentUser.email) {
+        return alert("Staff accounts can only delete their own entries.");
+      }
+      if (!confirm("Delete this time entry?")) return;
+      saveEntries(all.filter(e => e.id !== id));
+      renderAll();
+    }
+
+    // ==================== AV CATEGORIES ====================
+    function getCategories() {
+      const cats = safeParseJSON(localStorage.getItem(STORAGE_KEYS.CATEGORIES), DEFAULT_AV_CATEGORIES);
+      return Array.isArray(cats) && cats.length ? cats : DEFAULT_AV_CATEGORIES;
+    }
+
+    function initCategories() {
+      const cats = getCategories();
+      document.querySelectorAll(".category-select").forEach(sel => {
+        sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      });
+      const filterSel = document.getElementById("filterCategory");
+      filterSel.innerHTML = `<option value="">All AV Categories</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+
+      const chipList = document.getElementById("categoryChipList");
+      chipList.innerHTML = cats.map((c, idx) => `
+        <span class="badge staff" style="border:1px solid var(--border-dark); display:inline-flex; align-items:center; gap:6px; padding:6px 10px;">
+          ${escapeHtml(c)}
+          <a href="#" style="color:var(--danger-text); text-decoration:none; font-weight:800;" onclick="removeCategory(${idx}); return false;">&times;</a>
+        </span>
+      `).join("");
+    }
+
+    function addCustomCategory() {
+      if (!isAdmin()) return;
+      const input = document.getElementById("newCategoryInput");
+      const val = input.value.trim();
+      if (!val) return;
+      const cats = getCategories();
+      if (!cats.includes(val)) {
+        cats.push(val);
+        setPersistedJSON(STORAGE_KEYS.CATEGORIES, cats);
+        initCategories();
+      }
+      input.value = "";
+    }
+
+    function removeCategory(idx) {
+      if (!isAdmin()) return;
+      const cats = getCategories();
+      if (cats.length <= 1) return alert("At least one category is required.");
+      cats.splice(idx, 1);
+      setPersistedJSON(STORAGE_KEYS.CATEGORIES, cats);
+      initCategories();
+    }
+
+    function resetDefaultCategories() {
+      if (!isAdmin()) return;
+      setPersistedJSON(STORAGE_KEYS.CATEGORIES, DEFAULT_AV_CATEGORIES);
+      initCategories();
+    }
+
+    // ==================== RENDERING & KPI UPDATES ====================
+    function renderAll() {
+      if (!currentUser) return;
+      const entries = getVisibleEntries();
+
+      const totalHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
+      const sharedHrs = entries.filter(e => e.excelStatus === "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
+      const pendingHrs = entries.filter(e => e.status !== "Synced").reduce((s, e) => s + Number(e.hours || 0), 0);
+
+      document.getElementById("kpiTotal").textContent = totalHrs.toFixed(2);
+      document.getElementById("kpiSharedSynced").textContent = sharedHrs.toFixed(2);
+      document.getElementById("kpiPending").textContent = pendingHrs.toFixed(2);
+      document.getElementById("kpiCount").textContent = entries.length;
+
+      const rooms = [...new Set(entries.map(e => e.room).filter(Boolean))];
+      document.getElementById("roomSuggestions").innerHTML = rooms.map(r => `<option value="${escapeHtml(r)}">`).join("");
+
+      const pillForShared = (st) => {
+        if (st === "Synced") return `<span class="pill synced">Sent</span>`;
+        if (st === "Error") return `<span class="pill error">Error</span>`;
+        return `<span class="pill pending">Queued</span>`;
+      };
+
+      const recentBody = document.getElementById("recentEntriesBody");
+      recentBody.innerHTML = entries.slice(0, 8).map(e => `
+        <tr>
+          <td>${escapeHtml(e.date)}</td>
+          <td>${escapeHtml(e.techName)}</td>
+          <td><strong>${escapeHtml(e.task)}</strong></td>
+          <td>${escapeHtml(e.room || "—")}</td>
+          <td>${escapeHtml(e.category)}</td>
+          <td><strong>${Number(e.hours).toFixed(2)}</strong></td>
+          <td>${pillForShared(e.excelStatus)}</td>
+          <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
+          <td><button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Delete</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" class="muted">No entries logged yet. Use the Live Stopwatch, Manual Time Entry, or Pull from Shared Excel above.</td></tr>`;
+
+      const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+      const catFilter = document.getElementById("filterCategory").value;
+      const statusFilter = document.getElementById("filterStatus").value;
+      const dateFilter = document.getElementById("filterDate").value;
+
+      const filtered = entries.filter(e => {
+        if (catFilter && e.category !== catFilter) return false;
+        if (statusFilter && e.status !== statusFilter) return false;
+        if (dateFilter && e.date !== dateFilter) return false;
+        if (q) {
+          const hay = `${e.task} ${e.room} ${e.notes} ${e.techName} ${e.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("allEntriesBody").innerHTML = filtered.map(e => `
+        <tr>
+          <td><input type="checkbox" class="row-chk" value="${e.id}" style="width:auto;" /></td>
+          <td>${escapeHtml(e.date)}</td>
+          <td>${escapeHtml(e.techName)}</td>
+          <td><strong>${escapeHtml(e.task)}</strong></td>
+          <td>${escapeHtml(e.room || "—")}</td>
+          <td>${escapeHtml(e.category)}</td>
+          <td><strong>${Number(e.hours).toFixed(2)}</strong></td>
+          <td>${escapeHtml(e.notes || "—")}</td>
+          <td>${pillForShared(e.excelStatus)}</td>
+          <td><span class="pill ${e.status === 'Synced' ? 'synced' : 'pending'}">${escapeHtml(e.status)}</span></td>
+          <td><button type="button" class="sm danger" onclick="deleteEntry('${e.id}')">Del</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="11" class="muted">No matching time entries found.</td></tr>`;
+
+      renderCalendar();
+      if (isAdmin()) renderUsersTable();
+    }
+
+    function toggleSelectAll(checked) {
+      document.querySelectorAll(".row-chk").forEach(c => { c.checked = checked; });
+    }
+
+    // ==================== EXCEL & CSV EXPORTS ====================
+    function exportToExcel() {
+      const entries = getVisibleEntries();
+      if (entries.length === 0) return alert("No time entries available to export.");
+
+      const detailRows = entries.map(e => ({
+        "EntryID": e.id,
+        "WorkDate": e.date,
+        "Technician": e.techName,
+        "Email": e.techEmail,
+        "ServiceNowUser": e.snUser || "",
+        "TaskTicket": e.task,
+        "RoomBuilding": e.room || "",
+        "AVWorkCategory": e.category,
+        "HoursWorked": Number(e.hours),
+        "Notes": e.notes || "",
+        "ServiceNowStatus": e.status
+      }));
+
+      const catTotals = {};
+      entries.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.hours); });
+      const catRows = Object.entries(catTotals).map(([category, hours]) => ({
+        "AV Work Category": category,
+        "Total Hours": +hours.toFixed(2)
+      }));
+
+      const techTotals = {};
+      entries.forEach(e => { techTotals[e.techName] = (techTotals[e.techName] || 0) + Number(e.hours); });
+      const techRows = Object.entries(techTotals).map(([tech, hours]) => ({
+        "Technician": tech,
+        "Total Hours": +hours.toFixed(2)
+      }));
+
+      const filename = `UCF_AV_ServiceNow_Export_${todayISO()}.xlsx`;
+
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailRows), "Time Entries");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(catRows), "Summary by Category");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(techRows), "Summary by Technician");
+        XLSX.writeFile(wb, filename);
+      } else {
+        exportOfflineSpreadsheetML(detailRows, catRows, techRows);
+      }
+    }
+
+    function exportOfflineSpreadsheetML(detailRows, catRows, techRows) {
+      const toXmlTable = (name, rows) => {
+        if (!rows.length) return `<Worksheet ss:Name="${name}"><Table></Table></Worksheet>`;
+        const headers = Object.keys(rows[0]);
+        const headXml = `<Row>` + headers.map(h => `<Cell><Data ss:Type="String">${escapeHtml(h)}</Data></Cell>`).join("") + `</Row>`;
+        const bodyXml = rows.map(r => `<Row>` + headers.map(h => {
+          const val = r[h];
+          const type = typeof val === "number" ? "Number" : "String";
+          return `<Cell><Data ss:Type="${type}">${escapeHtml(String(val))}</Data></Cell>`;
+        }).join("") + `</Row>`).join("");
+        return `<Worksheet ss:Name="${name}"><Table>${headXml}${bodyXml}</Table></Worksheet>`;
+      };
+
+      const xml = `<?xml version="1.0"?>
+        <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+          xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+          ${toXmlTable("Time Entries", detailRows)}
+          ${toXmlTable("Summary by Category", catRows)}
+          ${toXmlTable("Summary by Technician", techRows)}
+        </Workbook>`;
+
+      downloadBlob(xml, `UCF_AV_ServiceNow_Export_${todayISO()}.xls`, "application/vnd.ms-excel");
+    }
+
+    function exportToCSV() {
+      const entries = getVisibleEntries();
+      if (!entries.length) return alert("No entries to export.");
+      const headers = ["EntryID", "WorkDate", "Technician", "Email", "ServiceNowUser", "TaskTicket", "RoomBuilding", "AVWorkCategory", "HoursWorked", "Notes", "ServiceNowStatus"];
+      const lines = [headers.join(",")].concat(entries.map(e => [
+        csvCell(e.id),
+        csvCell(e.date),
+        csvCell(e.techName),
+        csvCell(e.techEmail),
+        csvCell(e.snUser),
+        csvCell(e.task),
+        csvCell(e.room),
+        csvCell(e.category),
+        e.hours,
+        csvCell(e.notes),
+        csvCell(e.status)
+      ].join(",")));
+      downloadBlob(lines.join("\n"), `UCF_AV_ServiceNow_Import_${todayISO()}.csv`, "text/csv");
+    }
+
+    function csvCell(v) {
+      return `"${String(v || "").replace(/"/g, '""')}"`;
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function downloadStandaloneHtml() {
+      if (!isAdmin()) return;
+      const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      downloadBlob(html, "index.html", "text/html");
+    }
+
+    // ==================== SERVICENOW SYNC ====================
+    function buildServiceNowPayload(entry) {
+      const totalSec = Math.round(Number(entry.hours) * 3600);
+      const hh = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const ss = String(totalSec % 60).padStart(2, "0");
+
+      return {
+        task: entry.task,
+        short_description: `[${entry.category}] ${entry.task}${entry.room ? ` (${entry.room})` : ""}`,
+        time_worked: `${hh}:${mm}:${ss}`,
+        u_work_category: entry.category,
+        u_room_location: entry.room || "",
+        user: entry.snUser || entry.techName,
+        work_date: entry.date,
+        comments: `[${entry.category}]${entry.room ? ` [Room: ${entry.room}]` : ""} ${entry.notes || ""}`.trim()
+      };
+    }
+
+    async function syncSelectedToServiceNow() {
+      const selectedIds = Array.from(document.querySelectorAll(".row-chk:checked")).map(c => c.value);
+      if (selectedIds.length === 0) return alert("Check at least one row in the table to sync/export for ServiceNow.");
+
+      const cfg = getSettings();
+      const entries = getEntries();
+
+      if (cfg.snDemoMode) {
+        entries.forEach(e => {
+          if (selectedIds.includes(e.id)) {
+            e.status = "Synced";
+            e.snSysId = "sn_" + Math.random().toString(36).slice(2, 10);
+          }
+        });
+        saveEntries(entries);
+        renderAll();
+        showToast(`<strong style="color:var(--ucf-gold);">ServiceNow Sync Complete:</strong> ${selectedIds.length} entry(ies) marked as Synced.`);
+        return;
+      }
+
+      if (!cfg.snUrl || !cfg.snPass) {
+        return alert("ServiceNow API credentials have not been configured by an Admin yet. Use 'Export ServiceNow Excel (.xlsx)' to upload via Load Data.");
+      }
+
+      const baseUrl = cfg.snUrl.replace(/\/$/, "");
+      const authHeader = cfg.snAuthType === "bearer"
+        ? `Bearer ${cfg.snPass}`
+        : "Basic " + btoa(`${cfg.snUser}:${cfg.snPass}`);
+
+      let successCount = 0;
+      for (const id of selectedIds) {
+        const entry = entries.find(e => e.id === id);
+        if (!entry) continue;
+        try {
+          const resp = await fetch(`${baseUrl}/api/now/table/${cfg.snTable}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "Authorization": authHeader
+            },
+            body: JSON.stringify(buildServiceNowPayload(entry))
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            entry.status = "Synced";
+            entry.snSysId = data?.result?.sys_id || "synced";
+            successCount++;
+          }
+        } catch (err) {
+          console.error("ServiceNow sync error:", err);
+        }
+      }
+
+      saveEntries(entries);
+      renderAll();
+      alert(`Synced ${successCount} of ${selectedIds.length} entries to ServiceNow.`);
+    }
+
+    async function testServiceNowConnection() {
+      if (!isAdmin()) return;
+      const cfg = getSettings();
+      if (cfg.snDemoMode) return alert("Demo Simulation Mode is enabled. Uncheck Demo Mode to test a live ServiceNow URL.");
+      if (!cfg.snUrl) return alert("Enter your ServiceNow Instance URL first.");
+      const baseUrl = cfg.snUrl.replace(/\/$/, "");
+      const authHeader = cfg.snAuthType === "bearer"
+        ? `Bearer ${cfg.snPass}`
+        : "Basic " + btoa(`${cfg.snUser}:${cfg.snPass}`);
+
+      try {
+        const resp = await fetch(`${baseUrl}/api/now/table/${cfg.snTable}?sysparm_limit=1`, {
+          headers: { "Accept": "application/json", "Authorization": authHeader }
+        });
+        alert(resp.ok ? "Success! Connected to ServiceNow Table API." : `ServiceNow responded with HTTP ${resp.status}.`);
+      } catch {
+        alert("Connection blocked or unreachable. Verify Instance URL and ServiceNow CORS Rules.");
+      }
+    }
+
+    // ==================== SETTINGS (AUTO-MERGED WITH BUILT-IN TEAM DEFAULTS) ====================
+    function getSettings() {
+      const saved = safeParseJSON(localStorage.getItem(STORAGE_KEYS.SETTINGS), {});
+      return {
+        excelFeedEmail: saved.excelFeedEmail || DEFAULT_APP_CONFIG.excelFeedEmail,
+        emailPublicKey: saved.emailPublicKey || DEFAULT_APP_CONFIG.emailPublicKey,
+        emailServiceId: saved.emailServiceId || DEFAULT_APP_CONFIG.emailServiceId,
+        emailTemplateId: saved.emailTemplateId || DEFAULT_APP_CONFIG.emailTemplateId,
+        snUrl: saved.snUrl || DEFAULT_APP_CONFIG.snUrl,
+        snTable: saved.snTable || DEFAULT_APP_CONFIG.snTable,
+        snAuthType: saved.snAuthType || DEFAULT_APP_CONFIG.snAuthType,
+        snUser: saved.snUser || DEFAULT_APP_CONFIG.snUser,
+        snPass: saved.snPass || DEFAULT_APP_CONFIG.snPass,
+        snDemoMode: saved.snDemoMode !== undefined ? saved.snDemoMode : DEFAULT_APP_CONFIG.snDemoMode,
+        adminPasscode: saved.adminPasscode || DEFAULT_APP_CONFIG.adminPasscode
+      };
+    }
+
+    function loadSettingsUI() {
+      const s = getSettings();
+      document.getElementById("cfgExcelFeedEmail").value = s.excelFeedEmail;
+      document.getElementById("cfgSnUrl").value = s.snUrl;
+      document.getElementById("cfgSnTable").value = s.snTable;
+      document.getElementById("cfgSnAuthType").value = s.snAuthType;
+      document.getElementById("cfgSnUser").value = s.snUser;
+      document.getElementById("cfgSnPass").value = s.snPass;
+      document.getElementById("cfgSnDemoMode").checked = s.snDemoMode !== false;
+      document.getElementById("cfgEmailPublicKey").value = s.emailPublicKey;
+      document.getElementById("cfgEmailServiceId").value = s.emailServiceId;
+      document.getElementById("cfgEmailTemplateId").value = s.emailTemplateId;
+      document.getElementById("cfgAdminPasscode").value = s.adminPasscode;
+      updateStatusBadges(s);
+    }
+
+    function saveSettings() {
+      if (!isAdmin()) return alert("Admin access required.");
+      const prev = getSettings();
+      const s = {
+        excelFeedEmail: document.getElementById("cfgExcelFeedEmail").value.trim() || DEFAULT_APP_CONFIG.excelFeedEmail,
+        snUrl: document.getElementById("cfgSnUrl").value.trim(),
+        snTable: document.getElementById("cfgSnTable").value,
+        snAuthType: document.getElementById("cfgSnAuthType").value,
+        snUser: document.getElementById("cfgSnUser").value.trim(),
+        snPass: document.getElementById("cfgSnPass").value.trim(),
+        snDemoMode: document.getElementById("cfgSnDemoMode").checked,
+        emailPublicKey: document.getElementById("cfgEmailPublicKey").value.trim() || DEFAULT_APP_CONFIG.emailPublicKey,
+        emailServiceId: document.getElementById("cfgEmailServiceId").value.trim() || DEFAULT_APP_CONFIG.emailServiceId,
+        emailTemplateId: document.getElementById("cfgEmailTemplateId").value.trim() || DEFAULT_APP_CONFIG.emailTemplateId,
+        adminPasscode: prev.adminPasscode || DEFAULT_APP_CONFIG.adminPasscode
+      };
+      setPersistedJSON(STORAGE_KEYS.SETTINGS, s);
+      updateStatusBadges(s);
+      showToast("Backend settings saved.");
+    }
+
+    function resetToBuiltInDefaults() {
+      if (!isAdmin()) return;
+      setPersistedJSON(STORAGE_KEYS.SETTINGS, { ...DEFAULT_APP_CONFIG });
+      loadSettingsUI();
+      showToast("Restored built-in team Shared Drive & EmailJS settings.");
+    }
+
+    function updateStatusBadges(s) {
+      const exBadge = document.getElementById("excelStatusBadge");
+      if (s.excelFeedEmail) {
+        exBadge.textContent = "Shared Drive Auto-Feed: Active";
+        exBadge.className = "badge ok";
+      } else {
+        exBadge.textContent = "Shared Drive Auto-Feed: Configure Email";
+        exBadge.className = "badge warn";
+      }
+    }
+
+    function loadSampleAVData() {
+      if (!isAdmin()) return;
+      const samples = [
+        { id: "s1", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "INC0010422", room: "CB1-104", category: "Classroom Support / Break-Fix", hours: 1.25, date: todayISO(), notes: "Replaced failed DM-TX transmitter and verified podium HDMI output", status: "Pending", excelStatus: "Pending" },
+        { id: "s2", techName: "Jordan Rivera (AV Staff)", techEmail: "av.staff@ucf.edu", snUser: "jrivera", task: "PRJ00412", room: "HPA-119", category: "AV System Integration & Install", hours: 3.50, date: todayISO(), notes: "Mounted dual 85-inch confidence monitors and terminated Cat6A shielded lines", status: "Pending", excelStatus: "Pending" },
+        { id: "s3", techName: currentUser.name, techEmail: currentUser.email, snUser: currentUser.snUser, task: "CHG000891", room: "ENG2-102", category: "DSP / Control System Programming", hours: 2.00, date: todayISO(), notes: "Updated Q-SYS UCI layout and tuned AEC reference for HyFlex lecture capture", status: "Synced", excelStatus: "Synced" }
+      ];
+      saveEntries([...samples, ...getEntries()]);
+      renderAll();
+      showToast("Sample UCF AV classroom entries loaded.");
+    }
+
+    function switchTab(tabId, btn) {
+      if ((tabId === "settingsTab" || tabId === "usersTab") && !isAdmin()) {
+        alert("Access Denied: Only Admin accounts can access backend settings and user management.");
+        return;
+      }
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (tabId === "calendarTab") renderCalendar();
+      if (tabId === "usersTab") renderUsersTable();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
