@@ -244,7 +244,7 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* COMPACT STOPWATCH BAR */
+    /* Compact Stopwatch Bar */
     .timer-compact-bar {
       display: flex;
       align-items: center;
@@ -305,25 +305,6 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-    }
-
-    /* 4-Digit Verification Box */
-    .code-box {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-dark);
-      border-left: 4px solid var(--ucf-black);
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      margin: 10px 0 4px;
-    }
-    .code-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .code-input {
-      max-width: 115px;
-      text-align: center;
-      font-size: 1.1rem;
-      font-weight: 800;
-      letter-spacing: 5px;
-      font-family: monospace;
     }
 
     /* Tables */
@@ -438,17 +419,17 @@
     <span>AV Classroom Support &amp; Integration</span>
   </div>
 
-  <!-- ==================== ACCOUNT LOGIN / REGISTRATION GATE (SKIPPED AUTOMATICALLY ON SHAREPOINT) ==================== -->
+  <!-- ==================== ACCOUNT LOGIN / REGISTRATION GATE ==================== -->
   <div id="authGate">
     <div class="auth-card">
       <h2 style="font-size:1.25rem; font-weight:800; text-transform:uppercase; margin-bottom:4px;">AV TimeSync Portal</h2>
       <p class="muted" style="margin-bottom:14px;">
-        Sign in with your password or use <strong>Email Code Sign-In</strong> on any device. Every new time entry automatically feeds the shared drive Excel tracker.
+        Sign in with your account or use <strong>Quick Email Sign-In</strong> on any phone or PC. Every logged entry automatically feeds your Shared Drive Excel tracker.
       </p>
 
       <div style="display:flex; gap:6px; margin-bottom:15px;">
         <button type="button" id="showLoginBtn" class="black" style="flex:1;" onclick="toggleAuthMode('login')">Password Sign In</button>
-        <button type="button" id="showCodeLoginBtn" style="flex:1;" onclick="toggleAuthMode('codeLogin')">Email Code Sign In</button>
+        <button type="button" id="showQuickLoginBtn" style="flex:1;" onclick="toggleAuthMode('quickLogin')">Quick Email Sign In</button>
         <button type="button" id="showRegBtn" style="flex:1;" onclick="toggleAuthMode('register')">Create Account</button>
       </div>
 
@@ -470,28 +451,20 @@
         </div>
       </form>
 
-      <!-- 2. Passwordless Cross-Device Email Code Login -->
-      <form id="codeLoginForm" style="display:none;" onsubmit="handleCodeLogin(event)">
+      <!-- 2. Passwordless Cross-Device Quick Email Login -->
+      <form id="quickLoginForm" style="display:none;" onsubmit="handleQuickEmailLogin(event)">
         <p class="muted" style="margin-bottom:10px;">
-          Enter your UCF/work email to receive a 4-digit login code—your Staff or Admin profile loads automatically on any computer or phone.
+          On a new computer or phone? Enter your name and UCF/work email below to restore or start your Staff profile immediately without a password.
         </p>
         <div class="form-group">
-          <label for="codeLoginName">Your Full Name (Used if first time on this device)</label>
-          <input type="text" id="codeLoginName" placeholder="Jordan Rivera" />
+          <label for="quickLoginName">Full Name *</label>
+          <input type="text" id="quickLoginName" required placeholder="Jordan Rivera" />
         </div>
         <div class="form-group">
-          <label for="codeLoginEmail">UCF / Work Email Address *</label>
-          <div style="display:flex; gap:8px;">
-            <input type="email" id="codeLoginEmail" required placeholder="jordan.rivera@ucf.edu" />
-            <button type="button" class="black sm" style="white-space:nowrap;" onclick="sendLoginEmailCode()">Send Code</button>
-          </div>
+          <label for="quickLoginEmail">UCF / Work Email Address *</label>
+          <input type="email" id="quickLoginEmail" required placeholder="jordan.rivera@ucf.edu" />
         </div>
-        <div class="form-group">
-          <label for="codeLoginInput">4-Digit Login Code *</label>
-          <input type="text" id="codeLoginInput" class="code-input" maxlength="4" required placeholder="0000" />
-        </div>
-        <div id="loginCodeHint" class="muted" style="margin-bottom:10px;"></div>
-        <button type="submit" class="primary" style="width:100%;">Verify Code &amp; Sign In</button>
+        <button type="submit" class="primary" style="width:100%; margin-top:4px;">Continue to TimeSync</button>
       </form>
 
       <!-- 3. Register Form -->
@@ -538,13 +511,12 @@
         <span class="sub">TimeSync &bull; Automatic Shared Drive Excel &amp; ServiceNow Export</span>
       </div>
       <div class="header-actions">
-        <span id="hostModeBadge" class="badge">Storage: Browser</span>
         <span id="roleBadge" class="badge gold">ADMIN</span>
         <span id="userBadge" class="badge">Technician</span>
-        <span id="excelStatusBadge" class="badge ok">Shared Drive Auto-Feed: Active</span>
+        <span id="excelStatusBadge" class="badge warn">Shared Drive Auto-Feed: Configure Email</span>
         <button type="button" class="sm black" onclick="openOutboxModal()">Email Outbox (<span id="outboxCount">0</span>)</button>
         <button type="button" class="sm black admin-only" onclick="downloadStandaloneHtml()">Download App</button>
-        <button type="button" class="sm danger" id="signOutBtn" onclick="logout()">Sign Out</button>
+        <button type="button" class="sm danger" onclick="logout()">Sign Out</button>
       </div>
     </header>
 
@@ -600,14 +572,9 @@
               <input type="text" id="swNotes" placeholder="Replaced podium HDMI cable, tested Crestron touchpanel..." />
             </div>
 
-            <div class="code-box">
-              <label style="color:var(--ucf-black);">4-Digit Email Verification Code *</label>
-              <div class="code-row">
-                <button type="button" class="sm black" onclick="sendVerificationCode('sw')">Send 4-Digit Code</button>
-                <input type="text" id="swCodeInput" class="code-input" maxlength="4" placeholder="0000" aria-label="Stopwatch 4-digit verification code" />
-                <button type="button" class="primary" onclick="saveStopwatchEntry()">Verify &amp; Log Timer</button>
-              </div>
-              <div id="swCodeHint" class="muted" style="margin-top:5px;">Automatically exports to Shared Drive Excel immediately upon logging.</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+              <span class="muted">Automatically feeds Shared Drive Excel &amp; emails receipt.</span>
+              <button type="button" class="primary" onclick="saveStopwatchEntry()">Log Timer Entry</button>
             </div>
           </div>
 
@@ -713,14 +680,9 @@
                 <input type="text" id="manNotes" placeholder="Configured Biamp Tesira DSP and calibrated ceiling mics" />
               </div>
 
-              <div class="code-box">
-                <label style="color:var(--ucf-black);">4-Digit Email Verification Code *</label>
-                <div class="code-row">
-                  <button type="button" class="sm black" onclick="sendVerificationCode('man')">Send 4-Digit Code</button>
-                  <input type="text" id="manCodeInput" class="code-input" maxlength="4" placeholder="0000" aria-label="Manual entry 4-digit verification code" />
-                  <button type="submit" class="primary">Verify &amp; Add Entry</button>
-                </div>
-                <div id="manCodeHint" class="muted" style="margin-top:5px;">Automatically exports to Shared Drive Excel immediately upon submission.</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                <span class="muted">Automatically feeds Shared Drive Excel &amp; emails receipt.</span>
+                <button type="submit" class="primary">Add Time Entry</button>
               </div>
             </form>
           </div>
@@ -817,19 +779,13 @@
       <!-- ==================== TAB 3: BACKEND & INTEGRATIONS (ADMIN ONLY) ==================== -->
       <div id="settingsTab" class="tab-panel admin-only">
         <div class="card gold-top">
-          <h2>Automatic Shared Drive Feed (SharePoint List &amp; Standard M365 Outlook-to-Excel)</h2>
+          <h2>Automatic Shared Drive Excel Feed (Standard M365 Outlook-to-Excel)</h2>
           <p class="muted" style="margin-bottom:12px;">
-            Every new time entry automatically triggers the configured Shared Drive feed immediately upon submission. When hosted on SharePoint (<code>index.aspx</code>), entries write directly to your SharePoint List; otherwise they feed via your monitored Outlook inbox (<code>AV-TIMESYNC-ROW</code>).
+            Every new time entry automatically sends a JSON payload email with subject <code>AV-TIMESYNC-ROW</code> to the monitored inbox below so your Power Automate flow appends a row to <code>Table1</code> in your Teams/OneDrive workbook.
           </p>
-          <div class="grid-2" style="gap:12px;">
-            <div class="form-group">
-              <label for="cfgSpListName">SharePoint List Title (When hosted on SharePoint)</label>
-              <input type="text" id="cfgSpListName" placeholder="AV_TimeEntries" />
-            </div>
-            <div class="form-group">
-              <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email (Standard M365 Fallback)</label>
-              <input type="email" id="cfgExcelFeedEmail" placeholder="av-tracker@ucf.edu or your email" />
-            </div>
+          <div class="form-group" style="max-width:480px;">
+            <label for="cfgExcelFeedEmail">Shared Excel Feed Inbox Email</label>
+            <input type="email" id="cfgExcelFeedEmail" placeholder="av-tracker@ucf.edu or your email" />
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="primary" onclick="saveSettings()">Save Shared Drive Settings</button>
@@ -840,9 +796,9 @@
         <div class="grid-2">
           <!-- EmailJS Config -->
           <div class="card">
-            <h2>EmailJS Configuration (4-Digit Codes &amp; Email Feed)</h2>
+            <h2>EmailJS Configuration (Receipts &amp; Shared Drive Feed)</h2>
             <p class="muted" style="margin-bottom:10px;">
-              Configure free <a href="https://www.emailjs.com/" target="_blank">EmailJS</a> keys so 4-digit codes, login codes, receipts, and Excel rows deliver automatically.
+              Configure free <a href="https://www.emailjs.com/" target="_blank">EmailJS</a> keys so time receipts and Shared Drive Excel rows deliver automatically.
             </p>
             <div class="form-group">
               <label for="cfgEmailPublicKey">EmailJS Public Key</label>
@@ -925,7 +881,7 @@
         <div class="card gold-top">
           <h2>Team Accounts, Role Control &amp; Cross-Device Roster Memory</h2>
           <p class="muted" style="margin-bottom:14px;">
-            On SharePoint, user accounts are remembered automatically via UCF Microsoft 365 SSO. On standalone browsers, accounts mirror across <code>localStorage</code> and <code>IndexedDB</code>, and you can export/import the Team Roster JSON anytime.
+            Accounts mirror automatically across <code>localStorage</code> and <code>IndexedDB</code> to survive routine cache clears. Export the <strong>Team Roster (.json)</strong> to your Teams folder so any new computer can load all accounts and integration settings in one click.
           </p>
 
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:16px;">
@@ -964,7 +920,7 @@
 
     <footer class="ucf-footer">
       <span><strong>University of Central Florida</strong> &bull; AV Classroom Support &amp; Integration</span>
-      <span>Charge On &bull; TimeSync v2.4</span>
+      <span>Charge On &bull; TimeSync v2.5</span>
     </footer>
   </div>
 
@@ -1002,15 +958,11 @@
       SETTINGS: "ucf_av_settings_v2",
       CATEGORIES: "ucf_av_categories_v2",
       TIMER: "ucf_av_timer_v2",
-      OUTBOX: "ucf_av_outbox_v2",
-      ACTIVE_CODE: "ucf_av_active_code_v2",
-      LOGIN_CODE: "ucf_av_login_code_v2"
+      OUTBOX: "ucf_av_outbox_v2"
     };
 
     let currentUser = null;
     let timerInterval = null;
-    let isSharePointHosted = false;
-    let spWebUrl = "";
 
     // ==================== DUAL-LAYER INDEXEDDB + LOCALSTORAGE MEMORY ====================
     const IDB_NAME = "UCF_AV_TimeSync_Vault";
@@ -1065,144 +1017,13 @@
       mirrorToVault(key, str);
     }
 
-    // ==================== SHAREPOINT AUTO-DETECTION & SSO ====================
-    async function detectAndInitSharePoint() {
-      const host = window.location.hostname.toLowerCase();
-      if (!host.includes("sharepoint.com")) return false;
-
-      // Derive SharePoint site root URL from current path
-      const pathParts = window.location.pathname.split("/");
-      const sitesIdx = pathParts.findIndex(p => p.toLowerCase() === "sites" || p.toLowerCase() === "teams");
-      spWebUrl = sitesIdx !== -1 && pathParts[sitesIdx + 1]
-        ? `${window.location.origin}/${pathParts[sitesIdx]}/${pathParts[sitesIdx + 1]}`
-        : window.location.origin;
-
-      try {
-        const resp = await fetch(`${spWebUrl}/_api/web/currentuser`, {
-          headers: { "Accept": "application/json;odata=verbose" }
-        });
-        if (!resp.ok) return false;
-        const data = await resp.json();
-        const d = data.d;
-        const email = (d.Email || d.UserPrincipalName || "").toLowerCase();
-        const name = d.Title || email.split("@")[0];
-        if (!email) return false;
-
-        isSharePointHosted = true;
-        document.getElementById("hostModeBadge").textContent = "Storage: SharePoint SSO";
-        document.getElementById("hostModeBadge").className = "badge ok";
-        document.getElementById("signOutBtn").style.display = "none";
-
-        // Sync user against local/vault user directory (Site Admins or first user default to Admin)
-        const users = getUsers();
-        let user = users.find(u => u.email === email);
-        if (!user) {
-          user = {
-            id: "sp_" + d.Id,
-            name,
-            email,
-            snUser: email.split("@")[0],
-            role: (d.IsSiteAdmin || users.length === 0) ? "admin" : "staff",
-            salt: "sp_sso",
-            passHash: ""
-          };
-          users.push(user);
-          saveUsers(users);
-        }
-        setSession(user);
-        await syncFromSharePointList();
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    async function getSpRequestDigest() {
-      const resp = await fetch(`${spWebUrl}/_api/contextinfo`, {
-        method: "POST",
-        headers: { "Accept": "application/json;odata=verbose" }
-      });
-      const data = await resp.json();
-      return data.d.GetContextWebInformation.FormDigestValue;
-    }
-
-    async function writeEntryToSharePointList(entry) {
-      if (!isSharePointHosted) return null;
-      const listTitle = getSettings().spListName || "AV_TimeEntries";
-      try {
-        const digest = await getSpRequestDigest();
-        const body = {
-          __metadata: { type: `SP.Data.${listTitle.replace(/[^a-zA-Z0-9]/g, "_x005f_")}ListItem` },
-          Title: entry.task,
-          EntryID: entry.id,
-          WorkDate: entry.date,
-          Technician: entry.techName,
-          Email: entry.techEmail,
-          ServiceNowUser: entry.snUser || "",
-          RoomBuilding: entry.room || "",
-          AVWorkCategory: entry.category,
-          HoursWorked: Number(entry.hours),
-          Notes: entry.notes || "",
-          ServiceNowStatus: entry.status || "Pending"
-        };
-        const resp = await fetch(`${spWebUrl}/_api/web/lists/getbytitle('${encodeURIComponent(listTitle)}')/items`, {
-          method: "POST",
-          headers: {
-            "Accept": "application/json;odata=verbose",
-            "Content-Type": "application/json;odata=verbose",
-            "X-RequestDigest": digest
-          },
-          body: JSON.stringify(body)
-        });
-        return resp.ok ? "Synced" : "Error";
-      } catch (err) {
-        console.error("SharePoint list write error:", err);
-        return "Error";
-      }
-    }
-
-    async function syncFromSharePointList() {
-      if (!isSharePointHosted) return;
-      const listTitle = getSettings().spListName || "AV_TimeEntries";
-      try {
-        const resp = await fetch(`${spWebUrl}/_api/web/lists/getbytitle('${encodeURIComponent(listTitle)}')/items?$top=500&$orderby=Id desc`, {
-          headers: { "Accept": "application/json;odata=verbose" }
-        });
-        if (!resp.ok) return;
-        const data = await resp.json();
-        const spItems = (data.d.results || []).map(item => ({
-          id: item.EntryID || ("sp_item_" + item.Id),
-          techName: item.Technician || "",
-          techEmail: (item.Email || "").toLowerCase(),
-          snUser: item.ServiceNowUser || "",
-          task: item.Title || "",
-          room: item.RoomBuilding || "",
-          category: item.AVWorkCategory || "Classroom Support / Break-Fix",
-          hours: Number(item.HoursWorked || 0),
-          date: item.WorkDate || todayISO(),
-          notes: item.Notes || "",
-          status: item.ServiceNowStatus || "Pending",
-          excelStatus: "Synced"
-        }));
-        if (spItems.length > 0) {
-          saveEntries(spItems);
-          renderAll();
-        }
-      } catch (e) {}
-    }
-
     window.addEventListener("DOMContentLoaded", async () => {
       await healFromVaultIfNeeded();
       document.getElementById("manDate").value = todayISO();
       initCategories();
       loadSettingsUI();
       syncManualDurationFromDropdowns();
-
-      const spLoggedIn = await detectAndInitSharePoint();
-      if (!spLoggedIn) {
-        restoreSession();
-      }
-      // Automatically retry any entries that were pending Shared Drive sync while offline
+      restoreSession();
       await retryPendingSharedDriveSync(true);
     });
 
@@ -1214,7 +1035,7 @@
       return currentUser && currentUser.role === "admin";
     }
 
-    function showToast(htmlMsg, duration = 6500) {
+    function showToast(htmlMsg, duration = 6000) {
       const el = document.getElementById("toastBanner");
       el.innerHTML = htmlMsg;
       el.style.display = "block";
@@ -1262,7 +1083,7 @@
         `${hrs} hr ${String(mins).padStart(2, "0")} mins (${totalDecimal.toFixed(2)} hrs)`;
     }
 
-    // ==================== TWO-TIER & PASSWORDLESS AUTHENTICATION ====================
+    // ==================== TWO-TIER & CROSS-DEVICE AUTHENTICATION ====================
     async function sha256Hex(text) {
       const data = new TextEncoder().encode(text);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -1279,10 +1100,10 @@
 
     function toggleAuthMode(mode) {
       document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
-      document.getElementById("codeLoginForm").style.display = mode === "codeLogin" ? "block" : "none";
+      document.getElementById("quickLoginForm").style.display = mode === "quickLogin" ? "block" : "none";
       document.getElementById("registerForm").style.display = mode === "register" ? "block" : "none";
       document.getElementById("showLoginBtn").className = mode === "login" ? "black" : "";
-      document.getElementById("showCodeLoginBtn").className = mode === "codeLogin" ? "black" : "";
+      document.getElementById("showQuickLoginBtn").className = mode === "quickLogin" ? "black" : "";
       document.getElementById("showRegBtn").className = mode === "register" ? "black" : "";
     }
 
@@ -1341,64 +1162,34 @@
       const pass = document.getElementById("loginPassword").value;
       const user = getUsers().find(u => u.email === email);
 
-      if (!user) return alert("No local password account found on this device. Use 'Email Code Sign In' or 'Create Account'.");
+      if (!user) return alert("No local password account found on this device. Use 'Quick Email Sign In' or 'Create Account'.");
       const checkHash = await sha256Hex(user.salt + ":" + pass);
-      if (checkHash !== user.passHash) return alert("Incorrect password. You can also sign in using 'Email Code Sign In'.");
+      if (checkHash !== user.passHash) return alert("Incorrect password. You can also sign in using 'Quick Email Sign In'.");
       setSession(user);
     }
 
-    async function sendLoginEmailCode() {
-      const email = document.getElementById("codeLoginEmail").value.trim().toLowerCase();
-      if (!email || !email.includes("@")) return alert("Enter a valid UCF / work email address first.");
-      const name = document.getElementById("codeLoginName").value.trim() || email.split("@")[0];
-      const code = generateFourDigitCode();
-      localStorage.setItem(STORAGE_KEYS.LOGIN_CODE, JSON.stringify({
-        code,
-        email,
-        expiresAt: Date.now() + 10 * 60 * 1000,
-        used: false
-      }));
-
-      await dispatchEmail({
-        to: email,
-        toName: name,
-        subject: `UCF AV TimeSync Login Code: ${code}`,
-        message: `Hello ${name},\n\nYour 4-digit sign-in code for UCF AV TimeSync is: ${code}\n\nThis code expires in 10 minutes.`,
-        verificationCode: code
-      });
-
-      document.getElementById("loginCodeHint").innerHTML =
-        `Login code sent to <strong>${escapeHtml(email)}</strong> (Code: <strong>${code}</strong>).`;
-    }
-
-    async function handleCodeLogin(e) {
+    function handleQuickEmailLogin(e) {
       e.preventDefault();
-      const email = document.getElementById("codeLoginEmail").value.trim().toLowerCase();
-      const nameInput = document.getElementById("codeLoginName").value.trim();
-      const entered = document.getElementById("codeLoginInput").value.trim();
-
-      const raw = localStorage.getItem(STORAGE_KEYS.LOGIN_CODE);
-      if (!raw) return alert("Click 'Send Code' first.");
-      const rec = JSON.parse(raw);
-      if (rec.used || Date.now() > rec.expiresAt || rec.email !== email || rec.code !== entered) {
-        return alert("Invalid or expired login code for this email address.");
-      }
-      rec.used = true;
-      localStorage.setItem(STORAGE_KEYS.LOGIN_CODE, JSON.stringify(rec));
+      const name = document.getElementById("quickLoginName").value.trim();
+      const email = document.getElementById("quickLoginEmail").value.trim().toLowerCase();
+      if (!name || !email) return;
 
       const users = getUsers();
       let user = users.find(u => u.email === email);
       if (!user) {
         user = {
           id: "u_" + Date.now(),
-          name: nameInput || email.split("@")[0],
+          name,
           email,
           snUser: email.split("@")[0],
           role: users.length === 0 ? "admin" : "staff",
-          salt: "otp",
+          salt: "quick",
           passHash: ""
         };
         users.push(user);
+        saveUsers(users);
+      } else if (name && user.name !== name) {
+        user.name = name;
         saveUsers(users);
       }
       setSession(user);
@@ -1574,74 +1365,8 @@
       reader.readAsText(file);
     }
 
-    // ==================== 4-DIGIT VERIFICATION CODE & EMAIL ====================
-    function generateFourDigitCode() {
-      const arr = new Uint32Array(1);
-      crypto.getRandomValues(arr);
-      return String(arr[0] % 10000).padStart(4, "0");
-    }
-
-    async function sendVerificationCode(source) {
-      if (!currentUser) return;
-      const code = generateFourDigitCode();
-      const record = {
-        code,
-        email: currentUser.email,
-        expiresAt: Date.now() + 10 * 60 * 1000,
-        attempts: 0,
-        used: false
-      };
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_CODE, JSON.stringify(record));
-
-      const subject = `UCF AV TimeSync 4-Digit Entry Code: ${code}`;
-      const body = `Hello ${currentUser.name},\n\nYour single-use 4-digit verification code to log a new AV time entry is: ${code}\n\nThis code expires in 10 minutes.`;
-
-      await dispatchEmail({
-        to: currentUser.email,
-        toName: currentUser.name,
-        subject,
-        message: body,
-        verificationCode: code
-      });
-
-      const hintEl = document.getElementById(source === "sw" ? "swCodeHint" : "manCodeHint");
-      hintEl.innerHTML = `Code emailed to <strong>${currentUser.email}</strong> (Active code: <strong>${code}</strong> &mdash; also in Email Outbox).`;
-    }
-
-    function verifyAndConsumeCode(enteredCode) {
-      const raw = localStorage.getItem(STORAGE_KEYS.ACTIVE_CODE);
-      if (!raw) {
-        alert("Please click 'Send 4-Digit Code' first to generate your verification code.");
-        return false;
-      }
-      const record = JSON.parse(raw);
-      if (record.used) {
-        alert("This 4-digit code has already been used. Please request a new code.");
-        return false;
-      }
-      if (Date.now() > record.expiresAt) {
-        alert("This 4-digit code has expired (10-minute limit). Please request a new code.");
-        return false;
-      }
-      if (record.attempts >= 5) {
-        record.used = true;
-        localStorage.setItem(STORAGE_KEYS.ACTIVE_CODE, JSON.stringify(record));
-        alert("Too many failed attempts. Code locked—please generate a new 4-digit code.");
-        return false;
-      }
-      if (String(enteredCode).trim() !== record.code) {
-        record.attempts += 1;
-        localStorage.setItem(STORAGE_KEYS.ACTIVE_CODE, JSON.stringify(record));
-        alert(`Invalid 4-digit code. ${5 - record.attempts} attempt(s) remaining.`);
-        return false;
-      }
-
-      record.used = true;
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_CODE, JSON.stringify(record));
-      return true;
-    }
-
-    async function dispatchEmail({ to, toName, subject, message, verificationCode = "", silent = false }) {
+    // ==================== EMAIL DISPATCH & OUTBOX ====================
+    async function dispatchEmail({ to, toName, subject, message, silent = false }) {
       const outbox = JSON.parse(localStorage.getItem(STORAGE_KEYS.OUTBOX) || "[]");
       const settings = getSettings();
       let deliveryStatus = "Simulated (Local Outbox)";
@@ -1660,8 +1385,7 @@
                 to_email: to,
                 to_name: toName,
                 subject: subject,
-                message: message,
-                verification_code: verificationCode
+                message: message
               }
             })
           });
@@ -1684,7 +1408,7 @@
       updateOutboxCount();
 
       if (!silent) {
-        showToast(`<strong style="color:var(--ucf-gold);">Email Notification (${deliveryStatus})</strong><br>To: ${to}<br>${subject}`);
+        showToast(`<strong style="color:var(--ucf-gold);">Time Logged &amp; Receipt Sent (${deliveryStatus})</strong><br>${subject}`);
       }
       return ok;
     }
@@ -1696,7 +1420,7 @@
 
     function openOutboxModal() {
       const outbox = JSON.parse(localStorage.getItem(STORAGE_KEYS.OUTBOX) || "[]");
-      document.getElementById("modalTitle").textContent = "Email Outbox (Verification Codes, Receipts & Shared Drive Feed)";
+      document.getElementById("modalTitle").textContent = "Email Outbox (Time Receipts & Shared Drive Feed)";
       if (outbox.length === 0) {
         document.getElementById("modalBody").innerHTML = `<p class="muted">No emails sent yet.</p>`;
       } else {
@@ -1718,7 +1442,7 @@
       document.getElementById("appModal").classList.remove("open");
     }
 
-    // ==================== AUTOMATIC SHARED DRIVE FEED (SHAREPOINT LIST OR M365 EMAIL-TO-EXCEL) ====================
+    // ==================== AUTOMATIC SHARED DRIVE FEED ====================
     function buildExcelRowPayload(entry) {
       return {
         EntryID: entry.id,
@@ -1737,14 +1461,6 @@
 
     async function sendEntryToSharedDrive(entry) {
       const cfg = getSettings();
-
-      // Priority 1: Direct SharePoint List REST API (when hosted as index.aspx on SharePoint)
-      if (isSharePointHosted) {
-        const spResult = await writeEntryToSharePointList(entry);
-        if (spResult === "Synced") return "Synced";
-      }
-
-      // Priority 2: Standard M365 Outlook-to-Excel Trigger (Subject: AV-TIMESYNC-ROW)
       if (cfg.excelFeedEmail) {
         const sent = await dispatchEmail({
           to: cfg.excelFeedEmail,
@@ -1755,7 +1471,6 @@
         });
         return sent ? "Synced" : "Pending";
       }
-
       return "Pending";
     }
 
@@ -1763,7 +1478,7 @@
       const entries = getEntries();
       const pending = entries.filter(e => e.excelStatus !== "Synced");
       if (pending.length === 0) {
-        if (!quiet) showToast("All entries are already synced to Shared Drive.");
+        if (!quiet) showToast("All entries are already sent to Shared Drive.");
         return;
       }
 
@@ -1778,9 +1493,9 @@
       if (syncedNow > 0) {
         saveEntries(entries);
         renderAll();
-        showToast(`<strong style="color:var(--ucf-gold);">Shared Drive Auto-Sync:</strong> Pushed ${syncedNow} pending entry(ies) to Shared Drive.`);
+        showToast(`<strong style="color:var(--ucf-gold);">Shared Drive Auto-Sync:</strong> Sent ${syncedNow} pending entry(ies).`);
       } else if (!quiet) {
-        alert("No entries could be pushed yet. Verify SharePoint List name or EmailJS + Shared Excel Feed Email in Tab 3.");
+        alert("No entries could be sent yet. Verify EmailJS keys and Shared Excel Feed Inbox Email in Tab 3.");
       }
     }
 
@@ -1788,8 +1503,8 @@
       if (!isAdmin()) return;
       saveSettings();
       const cfg = getSettings();
-      if (!isSharePointHosted && !cfg.excelFeedEmail) {
-        return alert("Enter your Shared Excel Feed Inbox Email first (or host on SharePoint).");
+      if (!cfg.excelFeedEmail) {
+        return alert("Enter your Shared Excel Feed Inbox Email first.");
       }
       const testEntry = {
         id: "test_" + Date.now(),
@@ -1806,7 +1521,7 @@
       };
       const status = await sendEntryToSharedDrive(testEntry);
       if (status === "Synced") {
-        alert("Success! Test row automatically sent to your Shared Drive pipeline.");
+        alert("Success! Test row sent with subject 'AV-TIMESYNC-ROW'. Power Automate will add it to Table1 within ~1 minute.");
       } else {
         alert("Test payload saved in Email Outbox. Verify your EmailJS keys in Tab 3 so emails deliver automatically.");
       }
@@ -1933,26 +1648,22 @@
       document.getElementById("timerDecimal").textContent = `${dec} hrs`;
     }
 
-    // ==================== SAVE TIME ENTRIES (WITH AUTOMATIC SHARED DRIVE EXPORT) ====================
+    // ==================== ONE-CLICK SAVE TIME ENTRIES ====================
     async function saveStopwatchEntry() {
       const task = document.getElementById("swTask").value.trim();
       const room = document.getElementById("swRoom").value.trim();
       const category = document.getElementById("swCategory").value;
       const notes = document.getElementById("swNotes").value.trim();
-      const code = document.getElementById("swCodeInput").value.trim();
 
       if (!task || !room) return alert("Please enter both ServiceNow Ticket/Task # and Building & Room.");
-      const hours = Math.max(0.01, +(getElapsedMs() / 3600000).toFixed(2));
       if (getElapsedMs() < 10000) return alert("Please run the timer for at least 10 seconds before logging.");
-      if (!verifyAndConsumeCode(code)) return;
+      const hours = Math.max(0.01, +(getElapsedMs() / 3600000).toFixed(2));
 
       await recordEntry({ task, room, category, hours, date: todayISO(), notes });
       resetTimer();
       document.getElementById("swTask").value = "";
       document.getElementById("swRoom").value = "";
       document.getElementById("swNotes").value = "";
-      document.getElementById("swCodeInput").value = "";
-      document.getElementById("swCodeHint").textContent = "Entry verified & automatically sent to Shared Drive!";
     }
 
     async function saveManualEntry(e) {
@@ -1963,16 +1674,13 @@
       const hours = parseFloat(document.getElementById("manHours").value);
       const date = document.getElementById("manDate").value;
       const notes = document.getElementById("manNotes").value.trim();
-      const code = document.getElementById("manCodeInput").value.trim();
 
       if (!Number.isFinite(hours) || hours <= 0) return alert("Please select a valid duration greater than 0 minutes.");
-      if (!verifyAndConsumeCode(code)) return;
 
       await recordEntry({ task, room, category, hours: +hours.toFixed(2), date, notes });
       document.getElementById("manualEntryForm").reset();
       document.getElementById("manDate").value = todayISO();
       setQuickDuration(1, 0);
-      document.getElementById("manCodeHint").textContent = "Entry verified & automatically sent to Shared Drive!";
     }
 
     async function recordEntry({ task, room, category, hours, date, notes }) {
@@ -1992,7 +1700,7 @@
         snSysId: ""
       };
 
-      // AUTOMATICALLY EXPORT TO SHARED DRIVE WHENEVER NEW TIME IS ENTERED
+      // Automatically export to Shared Drive Excel whenever new time is entered
       entry.excelStatus = await sendEntryToSharedDrive(entry);
 
       const entries = getEntries();
@@ -2001,8 +1709,8 @@
       renderAll();
 
       const sharedDriveMsg = entry.excelStatus === "Synced"
-        ? "\n• Shared Drive Excel: Automatically exported and queued for Teams/OneDrive spreadsheet."
-        : "\n• Shared Drive Excel: Queued locally (will auto-sync once Shared Drive feed is configured/online).";
+        ? "\n• Shared Drive Excel: Automatically sent to Teams/OneDrive spreadsheet."
+        : "\n• Shared Drive Excel: Queued locally.";
 
       await dispatchEmail({
         to: currentUser.email,
@@ -2282,7 +1990,7 @@
     function downloadStandaloneHtml() {
       if (!isAdmin()) return;
       const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      downloadBlob(html, isSharePointHosted ? "index.aspx" : "index.html", "text/html");
+      downloadBlob(html, "index.html", "text/html");
     }
 
     // ==================== SERVICENOW SYNC ====================
@@ -2386,7 +2094,6 @@
     // ==================== SETTINGS & SAMPLE DATA ====================
     function getSettings() {
       return JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || JSON.stringify({
-        spListName: "AV_TimeEntries",
         excelFeedEmail: "",
         snUrl: "",
         snTable: "task_time_worked",
@@ -2403,7 +2110,6 @@
 
     function loadSettingsUI() {
       const s = getSettings();
-      document.getElementById("cfgSpListName").value = s.spListName || "AV_TimeEntries";
       document.getElementById("cfgExcelFeedEmail").value = s.excelFeedEmail || "";
       document.getElementById("cfgSnUrl").value = s.snUrl || "";
       document.getElementById("cfgSnTable").value = s.snTable || "task_time_worked";
@@ -2422,7 +2128,6 @@
       if (!isAdmin()) return alert("Admin access required.");
       const prev = getSettings();
       const s = {
-        spListName: document.getElementById("cfgSpListName").value.trim() || "AV_TimeEntries",
         excelFeedEmail: document.getElementById("cfgExcelFeedEmail").value.trim(),
         snUrl: document.getElementById("cfgSnUrl").value.trim(),
         snTable: document.getElementById("cfgSnTable").value,
@@ -2442,7 +2147,7 @@
 
     function updateStatusBadges(s) {
       const exBadge = document.getElementById("excelStatusBadge");
-      if (isSharePointHosted || s.excelFeedEmail) {
+      if (s.excelFeedEmail) {
         exBadge.textContent = "Shared Drive Auto-Feed: Active";
         exBadge.className = "badge ok";
       } else {
