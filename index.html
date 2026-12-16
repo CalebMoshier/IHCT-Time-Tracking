@@ -116,6 +116,7 @@
       font-weight: 700;
     }
     button:hover { background: #EAECEF; border-color: var(--ucf-black); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.primary { background: var(--ucf-gold); border-color: var(--ucf-gold); color: var(--ucf-black); }
     button.primary:hover { background: var(--ucf-gold-hover); }
     button.black { background: var(--ucf-black); border-color: var(--ucf-black); color: #FFFFFF; }
@@ -136,7 +137,6 @@
     .form-group { margin-bottom: 11px; }
     .muted { color: var(--text-secondary); font-size: 0.82rem; }
 
-    /* Main Full-Viewport App Shell */
     #mainApp {
       flex: 1;
       display: none;
@@ -156,11 +156,7 @@
     }
 
     /* Full-Window Calendar */
-    #calView {
-      padding: 12px 16px 14px;
-      gap: 10px;
-      overflow: hidden;
-    }
+    #calView { padding: 12px 16px 14px; gap: 10px; overflow: hidden; }
     .cal-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -251,13 +247,7 @@
     .cal-cell.empty { background: var(--bg-subtle); cursor: default; }
     .cal-cell.today { background: #FFFBEB; box-shadow: inset 0 0 0 2px var(--ucf-gold); }
 
-    .cal-day-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+    .cal-day-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-shrink: 0; }
     .cal-day-num { font-size: 0.84rem; font-weight: 800; }
     .cal-day-actions { display: inline-flex; align-items: center; gap: 4px; }
     .cal-hrs-badge {
@@ -300,27 +290,10 @@
       padding: 3px 5px;
       min-width: 0;
     }
-    .cal-chip-title {
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .cal-chip-meta {
-      font-size: 0.67rem;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .cal-chip-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-chip-meta { font-size: 0.67rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Scrollable Table & Settings Views */
-    .scroll-view {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 18px 20px;
-    }
+    .scroll-view { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; }
     .inner-wrap { max-width: 1240px; margin: 0 auto; width: 100%; }
     .card {
       background: var(--bg-card);
@@ -343,16 +316,24 @@
     .pill { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
     .pill.synced { background: var(--success-bg); color: var(--success-text); }
     .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.admin { background: var(--ucf-gold); color: var(--ucf-black); }
+    .pill.staff { background: #E5E7EB; color: #111111; }
+
+    .diag-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .diag-box.ok { background: var(--success-bg); color: var(--success-text); border: 1px solid #81C995; display: block; }
+    .diag-box.err { background: var(--danger-bg); color: var(--danger-text); border: 1px solid #F28B82; display: block; }
 
     /* Auth Gate */
-    #authGate {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      overflow-y: auto;
-    }
+    #authGate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
     .auth-card {
       width: 100%;
       max-width: 440px;
@@ -376,26 +357,8 @@
       margin-bottom: 12px;
       display: none;
     }
-    .code-box {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      background: #FFFBEB;
-      border: 1px dashed var(--ucf-metallic);
-      padding: 10px;
-      border-radius: var(--radius);
-      margin-bottom: 10px;
-    }
-    .code-val {
-      flex: 1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: var(--ucf-black);
-    }
 
-    /* Modal for Logging Time from Calendar */
+    /* Log Time Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -420,11 +383,7 @@
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .day-existing {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
+    .day-existing { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
     .day-existing-item {
       padding: 7px 9px;
       background: var(--bg-subtle);
@@ -438,7 +397,7 @@
       position: fixed;
       bottom: 16px;
       right: 16px;
-      max-width: 400px;
+      max-width: 440px;
       background: var(--ucf-black);
       color: #FFFFFF;
       border-left: 5px solid var(--ucf-gold);
@@ -466,10 +425,10 @@
   <div id="authGate">
     <div class="auth-card">
       <h2 style="margin-bottom:4px;">IHCT TimeSync</h2>
-      <p class="muted" style="margin-bottom:14px;">Sign in with your <strong>@ucf.edu</strong> email and passcode.</p>
+      <p class="muted" style="margin-bottom:14px;">Sign in with your <strong>@ucf.edu</strong> email and password.</p>
       <div class="auth-tabs">
         <button type="button" id="authTabSignIn" class="active">Sign In</button>
-        <button type="button" id="authTabRegister">New User / Generate Code</button>
+        <button type="button" id="authTabRegister">Create Account</button>
       </div>
       <div id="authErrorBox" class="auth-error"></div>
 
@@ -479,8 +438,8 @@
           <input type="email" id="siEmail" placeholder="name@ucf.edu" />
         </div>
         <div class="form-group">
-          <label for="siCode">Passcode *</label>
-          <input type="password" id="siCode" placeholder="Enter your passcode" />
+          <label for="siCode">Password *</label>
+          <input type="password" id="siCode" placeholder="Enter your password" />
         </div>
         <button type="button" id="signInBtn" class="primary" style="width:100%;">Sign In</button>
       </div>
@@ -494,13 +453,15 @@
           <label for="regEmail">UCF Email (@ucf.edu) *</label>
           <input type="email" id="regEmail" placeholder="name@ucf.edu" />
         </div>
-        <label>Your Generated Passcode (save this!)</label>
-        <div class="code-box">
-          <span class="code-val" id="genCodeDisplay">Click Generate</span>
-          <button type="button" id="genCodeBtn" class="sm black">Generate</button>
-          <button type="button" id="copyCodeBtn" class="sm">Copy</button>
+        <div class="form-group">
+          <label for="regPassword">Create Password (min 6 characters) *</label>
+          <input type="password" id="regPassword" placeholder="Choose a password" />
         </div>
-        <button type="button" id="registerBtn" class="primary" style="width:100%;">Save Passcode to Tracker &amp; Sign In</button>
+        <div class="form-group">
+          <label for="regPasswordConfirm">Confirm Password *</label>
+          <input type="password" id="regPasswordConfirm" placeholder="Re-enter your password" />
+        </div>
+        <button type="button" id="registerBtn" class="primary" style="width:100%;">Create Account &amp; Sign In</button>
       </div>
     </div>
   </div>
@@ -516,7 +477,7 @@
         <div class="view-toggle">
           <button type="button" id="navCalBtn" class="active" data-view="calView">Calendar</button>
           <button type="button" id="navAllBtn" data-view="allView">All Entries</button>
-          <button type="button" id="navCfgBtn" class="admin-only" data-view="cfgView" style="display:none;">Settings</button>
+          <button type="button" id="navCfgBtn" class="admin-only" data-view="cfgView" style="display:none;">Admin Backend</button>
         </div>
       </div>
       <div class="header-actions">
@@ -528,7 +489,7 @@
       </div>
     </header>
 
-    <!-- VIEW 1: FULL-WINDOW CALENDAR (DEFAULT) -->
+    <!-- VIEW 1: FULL-WINDOW CALENDAR -->
     <section id="calView" class="view-panel active">
       <div class="cal-toolbar">
         <div class="cal-nav-group">
@@ -591,16 +552,52 @@
       </div>
     </section>
 
-    <!-- VIEW 3: SETTINGS (ADMIN ONLY) -->
+    <!-- VIEW 3: ADMIN BACKEND (HIDDEN FROM STANDARD USERS) -->
     <section id="cfgView" class="view-panel admin-only">
       <div class="scroll-view">
-        <div class="inner-wrap" style="max-width:760px;">
+        <div class="inner-wrap" style="max-width:960px;">
+          <!-- User Management -->
           <div class="card gold-top">
-            <h2 style="margin-bottom:8px;">Admin Settings</h2>
-            <p class="muted" style="margin-bottom:14px;">Only admins can access this tab. Set <code>DEFAULT_WORKER_URL</code> in <code>index.html</code> so all standard users connect automatically.</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+              <div>
+                <h2>User Management</h2>
+                <p class="muted">Promote users to Admin, drop Admins to Standard, or delete accounts from <code>data.json</code>.</p>
+              </div>
+              <button type="button" id="refreshUsersBtn" class="sm black">Refresh Users</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Excel Webhook Diagnostics -->
+          <div class="card">
+            <h2 style="margin-bottom:6px;">Excel &amp; Power Automate Diagnostics</h2>
+            <p class="muted" style="margin-bottom:12px;">Click below to send a live test row through your Cloudflare Worker to Power Automate &rarr; Excel and see the exact response.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="testExcelBtn" class="primary">Test Excel Webhook</button>
+              <button type="button" id="retryQueueBtn" class="black">Retry Unsent Entries</button>
+            </div>
+            <div id="excelDiagBox" class="diag-box"></div>
+          </div>
+
+          <!-- Connection Settings -->
+          <div class="card">
+            <h2 style="margin-bottom:8px;">Connection Settings</h2>
+            <p class="muted" style="margin-bottom:14px;">Pre-configured via <code>DEFAULT_WORKER_URL</code> so all standard users connect automatically.</p>
             <div class="form-group">
               <label for="cfgWorkerUrl">Cloudflare Worker URL</label>
-              <input type="url" id="cfgWorkerUrl" placeholder="https://timesync-api.example.workers.dev" />
+              <input type="url" id="cfgWorkerUrl" placeholder="https://timesync-api.calebjmoshier.workers.dev" />
             </div>
             <div class="form-group">
               <label for="cfgWorkerKey">Optional X-TimeSync-Key Header</label>
@@ -614,18 +611,14 @@
               <label for="cfgPollMinutes">Auto-Refresh Interval (Minutes)</label>
               <input type="number" id="cfgPollMinutes" min="1" max="60" value="5" />
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-              <button type="button" id="saveCfgBtn" class="primary">Save Settings</button>
-              <button type="button" id="retryQueueBtn" class="black">Retry Unsent Entries</button>
-            </div>
-            <p class="muted" id="adminUsersCount">Registered accounts in data.json: 0</p>
+            <button type="button" id="saveCfgBtn" class="primary">Save Settings</button>
           </div>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- LOG TIME MODAL (OPENED FROM CALENDAR OR HEADER) -->
+  <!-- LOG TIME MODAL -->
   <div id="logModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
@@ -684,32 +677,24 @@
   <div id="toastBanner"></div>
 
   <script>
-    // SET YOUR CLOUDFLARE WORKER URL HERE SO STANDARD USERS CONNECT AUTOMATICALLY:
-    const DEFAULT_WORKER_URL = "https://YOUR-WORKER-URL.workers.dev";
-    const ADMIN_EMAILS = ["ca213459@ucf.edu"];
+    const DEFAULT_WORKER_URL = "https://timesync-api.calebjmoshier.workers.dev";
+    const ROOT_ADMINS = ["ca213459@ucf.edu"];
 
     const KEYS = {
-      USER: "timesync_cf_user_v2",
-      USERS_CACHE: "timesync_cf_users_cache_v2",
+      USER: "timesync_cf_user_v3",
+      USERS_CACHE: "timesync_cf_users_cache_v3",
       ENTRIES: "timesync_cf_entries_v1",
       CFG: "timesync_cf_cfg_v1"
     };
 
     let currentUser = null;
     let pollTimer = null;
-    let calMode = "month"; // "month" | "week" | "workweek"
+    let calMode = "month";
     let anchorDate = new Date();
-    let generatedCode = "";
 
     function toLocalISO(dt) {
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
     }
-
-    function parseLocalISO(iso) {
-      const [y, m, d] = String(iso || todayStr()).slice(0, 10).split("-").map(Number);
-      return new Date(y, (m || 1) - 1, d || 1);
-    }
-
     function todayStr() { return toLocalISO(new Date()); }
 
     function normalizeDate(val) {
@@ -733,7 +718,7 @@
       el.innerHTML = msg;
       el.style.display = "block";
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.style.display = "none"; }, 4200);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 5000);
     }
 
     async function sha256Hex(text) {
@@ -741,17 +726,8 @@
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function createRandomPasscode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const arr = new Uint8Array(8);
-      crypto.getRandomValues(arr);
-      const p1 = Array.from(arr.slice(0, 4)).map(n => chars[n % chars.length]).join("");
-      const p2 = Array.from(arr.slice(4, 8)).map(n => chars[n % chars.length]).join("");
-      return `IHCT-${p1}-${p2}`;
-    }
-
     function getCfg() {
-      const defaultClean = DEFAULT_WORKER_URL.includes("YOUR-WORKER-URL") ? "" : DEFAULT_WORKER_URL.replace(/\/+$/, "");
+      const defaultClean = DEFAULT_WORKER_URL.replace(/\/+$/, "");
       try {
         const c = JSON.parse(localStorage.getItem(KEYS.CFG) || "{}");
         return {
@@ -785,17 +761,38 @@
       } catch { return []; }
     }
 
-    function mergeUsersCache(remoteUsers) {
-      const map = new Map(getUsersCache().map(u => [String(u.email || "").toLowerCase(), u]));
-      (remoteUsers || []).forEach(u => {
-        const em = String(u.email || "").toLowerCase().trim();
-        if (em && u.passHash) map.set(em, { email: em, name: u.name || em, passHash: u.passHash });
-      });
-      const merged = Array.from(map.values());
-      localStorage.setItem(KEYS.USERS_CACHE, JSON.stringify(merged));
-      const cnt = document.getElementById("adminUsersCount");
-      if (cnt) cnt.textContent = `Registered accounts in data.json: ${merged.length}`;
-      return merged;
+    function setUsersCache(remoteUsers) {
+      const cleaned = (remoteUsers || [])
+        .filter(u => u && u.email && u.passHash)
+        .map(u => {
+          const em = String(u.email).toLowerCase().trim();
+          return {
+            email: em,
+            name: u.name || em,
+            passHash: u.passHash,
+            role: ROOT_ADMINS.includes(em) ? "admin" : (u.role === "admin" ? "admin" : "staff"),
+            createdAt: u.createdAt || ""
+          };
+        });
+      localStorage.setItem(KEYS.USERS_CACHE, JSON.stringify(cleaned));
+
+      if (currentUser) {
+        const me = cleaned.find(u => u.email === currentUser.email);
+        if (!me && !ROOT_ADMINS.includes(currentUser.email)) {
+          signOut();
+          toast("Your account was removed by an administrator.");
+          return cleaned;
+        }
+        if (me) {
+          const newRole = ROOT_ADMINS.includes(me.email) ? "admin" : me.role;
+          if (currentUser.role !== newRole) {
+            currentUser.role = newRole;
+            localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
+            applyRoleUI();
+          }
+        }
+      }
+      return cleaned;
     }
 
     function getEntries() {
@@ -885,43 +882,50 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload = await res.json();
         const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
-        if (Array.isArray(payload.users)) mergeUsersCache(payload.users);
+        if (Array.isArray(payload.users)) setUsersCache(payload.users);
         const added = crossCorrelate(rows);
         document.getElementById("snapshotSyncMeta").textContent = `Synced ${new Date().toLocaleTimeString()} (every ${cfg.pollMinutes}m)`;
         if (currentUser) renderAll();
-        if (manual) toast(`Synced (${added} new entry${added === 1 ? "" : "ies"}).`);
+        if (manual) toast(`Synced data.json (${added} new entry${added === 1 ? "" : "ies"}).`);
       } catch {
         document.getElementById("snapshotSyncMeta").textContent = `Offline / Waiting for data.json`;
         if (manual) toast("Could not reach data.json yet.");
       }
     }
 
-    async function postEntryToWorker(entry) {
+    async function callWorker(bodyObj) {
       const cfg = getCfg();
-      if (!cfg.workerUrl) return false;
+      if (!cfg.workerUrl) return { ok: false, error: "Worker URL is not configured." };
+      const headers = { "Content-Type": "application/json" };
+      if (cfg.workerKey) headers["X-TimeSync-Key"] = cfg.workerKey;
+      const resp = await fetch(cfg.workerUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(bodyObj)
+      });
+      const data = await resp.json().catch(() => ({ ok: resp.ok, status: resp.status }));
+      return { httpStatus: resp.status, ...data };
+    }
+
+    async function postEntryToWorker(entry) {
       try {
-        const headers = { "Content-Type": "application/json" };
-        if (cfg.workerKey) headers["X-TimeSync-Key"] = cfg.workerKey;
-        const resp = await fetch(cfg.workerUrl, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            EntryID: entry.id,
-            WorkDate: entry.date,
-            Technician: entry.techName,
-            Email: entry.techEmail,
-            ServiceNowUser: entry.snUser,
-            TaskTicket: entry.task,
-            RoomBuilding: entry.room,
-            AVWorkCategory: entry.category,
-            HoursWorked: entry.hours,
-            Notes: entry.notes,
-            ServiceNowStatus: entry.status,
-            Description: entry.description
-          })
+        return await callWorker({
+          EntryID: entry.id,
+          WorkDate: entry.date,
+          Technician: entry.techName,
+          Email: entry.techEmail,
+          ServiceNowUser: entry.snUser,
+          TaskTicket: entry.task,
+          RoomBuilding: entry.room,
+          AVWorkCategory: entry.category,
+          HoursWorked: entry.hours,
+          Notes: entry.notes,
+          ServiceNowStatus: entry.status,
+          Description: entry.description
         });
-        return resp.ok;
-      } catch { return false; }
+      } catch (err) {
+        return { ok: false, excelOk: false, githubOk: false, error: String(err.message || err) };
+      }
     }
 
     async function retryUnsentEntries(manual = false) {
@@ -930,7 +934,8 @@
       if (!unsent.length) { if (manual) toast("No unsent entries in queue."); return; }
       let count = 0;
       for (const e of unsent) {
-        if (await postEntryToWorker(e)) { e.postedToWorker = true; count++; }
+        const res = await postEntryToWorker(e);
+        if (res.ok) { e.postedToWorker = true; count++; }
       }
       if (count > 0) {
         saveEntries(entries);
@@ -949,67 +954,64 @@
       }, getCfg().pollMinutes * 60 * 1000);
     }
 
-    // --- AUTHENTICATION (PASSCODE + DATA.JSON) ---
+    // --- AUTHENTICATION ---
     function showAuthError(msg) {
       const b = document.getElementById("authErrorBox");
       b.textContent = msg;
       b.style.display = "block";
     }
     function clearAuthError() {
-      const b = document.getElementById("authErrorBox");
-      b.style.display = "none";
+      document.getElementById("authErrorBox").style.display = "none";
     }
 
     async function handleRegister() {
       clearAuthError();
       const name = document.getElementById("regName").value.trim();
       const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const confirmPw = document.getElementById("regPasswordConfirm").value;
+
       if (!name) return showAuthError("Please enter your full name.");
       if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
-      if (!generatedCode) return showAuthError("Click Generate to create your passcode first.");
+      if (password.length < 6) return showAuthError("Password must be at least 6 characters.");
+      if (password !== confirmPw) return showAuthError("Passwords do not match.");
 
-      const passHash = await sha256Hex(`${email}:${generatedCode}`);
-      const cfg = getCfg();
-      if (cfg.workerUrl) {
-        try {
-          const headers = { "Content-Type": "application/json" };
-          if (cfg.workerKey) headers["X-TimeSync-Key"] = cfg.workerKey;
-          const resp = await fetch(cfg.workerUrl, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ action: "register_user", name, email, passHash })
-          });
-          const data = await resp.json().catch(() => ({}));
-          if (resp.status === 409) return showAuthError(data.error || "Account already registered. Use Sign In.");
-          if (!resp.ok) return showAuthError(data.error || "Could not save passcode to data.json.");
-        } catch {
-          return showAuthError("Network error contacting Worker to save passcode.");
-        }
+      const passHash = await sha256Hex(`${email}:${password}`);
+      try {
+        const res = await callWorker({ action: "register_user", name, email, passHash });
+        if (!res.ok) return showAuthError(res.error || "Could not create account.");
+      } catch {
+        return showAuthError("Network error contacting Cloudflare Worker.");
       }
 
-      mergeUsersCache([{ email, name, passHash }]);
-      currentUser = { name, email, role: ADMIN_EMAILS.includes(email) ? "admin" : "staff" };
+      const role = ROOT_ADMINS.includes(email) ? "admin" : "staff";
+      const existing = getUsersCache();
+      existing.push({ email, name, passHash, role, createdAt: new Date().toISOString() });
+      setUsersCache(existing);
+
+      currentUser = { name, email, role, passHash };
       localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
       bootApp();
-      toast("Passcode saved to data.json! Keep your code somewhere safe.");
+      toast("Account created and saved to data.json!");
     }
 
     async function handleSignIn() {
       clearAuthError();
       const email = document.getElementById("siEmail").value.trim().toLowerCase();
-      const code = document.getElementById("siCode").value.trim();
+      const password = document.getElementById("siCode").value;
       if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
-      if (!code) return showAuthError("Please enter your passcode.");
+      if (!password) return showAuthError("Please enter your password.");
 
       await pollSnapshot(false);
       const users = getUsersCache();
       const found = users.find(u => u.email === email);
-      if (!found) return showAuthError("Account not found. Switch to 'New User / Generate Code' to create your passcode.");
+      if (!found) return showAuthError("Account not found. Switch to 'Create Account' to register.");
 
-      const hash = await sha256Hex(`${email}:${code}`);
-      if (hash !== found.passHash) return showAuthError("Incorrect passcode.");
+      const passHash = await sha256Hex(`${email}:${password}`);
+      if (passHash !== found.passHash) return showAuthError("Incorrect password.");
 
-      currentUser = { name: found.name, email, role: ADMIN_EMAILS.includes(email) ? "admin" : "staff" };
+      const role = ROOT_ADMINS.includes(email) ? "admin" : (found.role === "admin" ? "admin" : "staff");
+      currentUser = { name: found.name, email, role, passHash };
       localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
       bootApp();
     }
@@ -1021,24 +1023,97 @@
       document.getElementById("authGate").style.display = "flex";
     }
 
-    // --- CALENDAR RENDERING (MONTH / WEEK / WORK WEEK M-F) ---
+    // --- ADMIN BACKEND ACTIONS ---
+    function renderAdminUsers() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const users = getUsersCache();
+      const tbody = document.getElementById("adminUsersTableBody");
+      tbody.innerHTML = users.map(u => {
+        const isRoot = ROOT_ADMINS.includes(u.email);
+        const isAdm = isRoot || u.role === "admin";
+        return `
+          <tr>
+            <td><strong>${esc(u.name)}</strong></td>
+            <td>${esc(u.email)}</td>
+            <td><span class="pill ${isAdm ? "admin" : "staff"}">${isRoot ? "ROOT ADMIN" : (isAdm ? "ADMIN" : "STANDARD")}</span></td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${isRoot
+                ? `<span class="muted">Protected</span>`
+                : `
+                  <button type="button" class="sm ${isAdm ? "" : "primary"}" data-role-email="${esc(u.email)}" data-new-role="${isAdm ? "staff" : "admin"}">
+                    ${isAdm ? "Drop to Standard" : "Promote to Admin"}
+                  </button>
+                  <button type="button" class="sm danger" data-del-email="${esc(u.email)}">Delete</button>
+                `
+              }
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="4" class="muted">No registered users in data.json yet.</td></tr>`;
+    }
+
+    async function handleRoleChange(targetEmail, newRole) {
+      if (!currentUser || currentUser.role !== "admin") return;
+      toast(`Updating role for ${targetEmail}...`);
+      const res = await callWorker({
+        action: "admin_update_role",
+        adminEmail: currentUser.email,
+        adminPassHash: currentUser.passHash,
+        targetEmail,
+        newRole
+      });
+      if (!res.ok) return toast(`Role update failed: ${res.error || "Error"}`);
+      if (Array.isArray(res.users)) setUsersCache(res.users);
+      renderAdminUsers();
+      toast(`${targetEmail} is now ${newRole === "admin" ? "Admin" : "Standard"}.`);
+    }
+
+    async function handleDeleteUser(targetEmail) {
+      if (!currentUser || currentUser.role !== "admin") return;
+      if (!confirm(`Delete user ${targetEmail}? They will no longer be able to sign in.`)) return;
+      toast(`Deleting ${targetEmail}...`);
+      const res = await callWorker({
+        action: "admin_delete_user",
+        adminEmail: currentUser.email,
+        adminPassHash: currentUser.passHash,
+        targetEmail
+      });
+      if (!res.ok) return toast(`Delete failed: ${res.error || "Error"}`);
+      if (Array.isArray(res.users)) setUsersCache(res.users);
+      renderAdminUsers();
+      toast(`Deleted ${targetEmail}.`);
+    }
+
+    async function handleTestExcel() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const box = document.getElementById("excelDiagBox");
+      box.className = "diag-box ok";
+      box.textContent = "Sending test payload to TEAMS_WEBHOOK_URL...";
+      const res = await callWorker({
+        action: "test_excel",
+        adminEmail: currentUser.email,
+        adminPassHash: currentUser.passHash
+      });
+      if (res.ok) {
+        box.className = "diag-box ok";
+        box.textContent = `SUCCESS (HTTP ${res.status}): Power Automate accepted the test row. Check Table1 in AV_TimeSync_ServiceNow_Shared_Tracker.xlsx (and your flow's Run History in make.powerautomate.com).`;
+      } else {
+        box.className = "diag-box err";
+        box.textContent = `FAILED (HTTP ${res.status || "N/A"}): ${res.error || "Unknown error"}\nCheck TEAMS_WEBHOOK_URL in Cloudflare Secrets and confirm 'Who can trigger the flow' is set to Anyone.`;
+      }
+    }
+
+    // --- CALENDAR RENDERING ---
     function getWeekStart(dt, workWeekOnly) {
       const copy = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
-      if (workWeekOnly) {
-        const diffToMon = (copy.getDay() + 6) % 7;
-        copy.setDate(copy.getDate() - diffToMon);
-      } else {
-        copy.setDate(copy.getDate() - copy.getDay());
-      }
+      if (workWeekOnly) copy.setDate(copy.getDate() - ((copy.getDay() + 6) % 7));
+      else copy.setDate(copy.getDate() - copy.getDay());
       return copy;
     }
 
     function shiftCalendar(delta) {
-      if (calMode === "month") {
-        anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + delta, 1);
-      } else {
-        anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta * 7);
-      }
+      if (calMode === "month") anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + delta, 1);
+      else anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta * 7);
       renderCalendar();
     }
 
@@ -1095,7 +1170,6 @@
             </div>
           `;
         }
-
         const trailing = numRows * 7 - (startPad + totalDays);
         for (let i = 0; i < trailing; i++) html += `<div class="cal-cell empty"></div>`;
         surface.innerHTML = html;
@@ -1105,8 +1179,7 @@
         const start = getWeekStart(anchorDate, isWorkWeek);
         const days = [];
         for (let i = 0; i < numCols; i++) {
-          const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-          days.push(d);
+          days.push(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
         }
         const first = days[0];
         const last = days[days.length - 1];
@@ -1204,7 +1277,9 @@
         correlatedInSnapshot: false
       };
 
-      entry.postedToWorker = await postEntryToWorker(entry);
+      const res = await postEntryToWorker(entry);
+      entry.postedToWorker = Boolean(res.ok);
+
       const entries = getEntries();
       entries.unshift(entry);
       saveEntries(entries);
@@ -1217,12 +1292,18 @@
 
       renderAll();
       renderModalDayEntries(dateVal);
-      toast(entry.postedToWorker
-        ? "Entry synced to Excel & data.json!"
-        : "Saved locally (queued for retry).");
+
+      if (res.excelOk && res.githubOk) {
+        toast("Synced to both Excel &amp; data.json!");
+      } else if (res.githubOk && !res.excelOk) {
+        toast(`Saved to data.json, but Excel webhook failed (HTTP ${res.excelStatus || "?"}). Run 'Test Excel Webhook' in Admin Backend.`);
+      } else if (res.excelOk && !res.githubOk) {
+        toast("Sent to Excel, but GitHub data.json update failed.");
+      } else {
+        toast("Saved locally (queued for retry).");
+      }
     }
 
-    // --- TABLE & APP SHELL ---
     function renderAll() {
       const entries = getEntries();
       const totalHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
@@ -1249,6 +1330,7 @@
       `).join("") || `<tr><td colspan="7" class="muted">No entries found.</td></tr>`;
 
       renderCalendar();
+      renderAdminUsers();
     }
 
     function showView(viewId) {
@@ -1258,27 +1340,31 @@
       document.getElementById(viewId).classList.add("active");
       const activeBtn = document.querySelector(`.view-toggle button[data-view="${viewId}"]`);
       if (activeBtn) activeBtn.classList.add("active");
+      if (viewId === "cfgView") renderAdminUsers();
     }
 
-    function bootApp() {
-      const isAdm = currentUser.role === "admin";
+    function applyRoleUI() {
+      const isAdm = currentUser && currentUser.role === "admin";
       document.getElementById("roleBadge").textContent = isAdm ? "ADMIN" : "STAFF";
       document.getElementById("roleBadge").className = isAdm ? "badge gold" : "badge staff";
-      document.getElementById("userBadge").textContent = currentUser.name;
-
-      // Completely hide Admin Settings from Standard Users
+      document.getElementById("userBadge").textContent = currentUser ? currentUser.name : "User";
       document.querySelectorAll(".admin-only").forEach(el => {
         el.style.display = isAdm ? "" : "none";
       });
+      if (!isAdm && document.getElementById("cfgView").classList.contains("active")) {
+        showView("calView");
+      }
+    }
 
-      if (isAdm) {
+    function bootApp() {
+      applyRoleUI();
+      if (currentUser.role === "admin") {
         const cfg = getCfg();
         document.getElementById("cfgWorkerUrl").value = cfg.workerUrl;
         document.getElementById("cfgWorkerKey").value = cfg.workerKey;
         document.getElementById("cfgSnapshotUrl").value = cfg.snapshotUrl;
         document.getElementById("cfgPollMinutes").value = String(cfg.pollMinutes);
       }
-
       document.getElementById("authGate").style.display = "none";
       document.getElementById("mainApp").style.display = "flex";
       showView("calView");
@@ -1286,7 +1372,6 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      // Auth Tabs
       document.getElementById("authTabSignIn").addEventListener("click", () => {
         clearAuthError();
         document.getElementById("authTabSignIn").classList.add("active");
@@ -1300,27 +1385,13 @@
         document.getElementById("authTabSignIn").classList.remove("active");
         document.getElementById("registerPane").style.display = "block";
         document.getElementById("signInPane").style.display = "none";
-        if (!generatedCode) {
-          generatedCode = createRandomPasscode();
-          document.getElementById("genCodeDisplay").textContent = generatedCode;
-        }
-      });
-
-      document.getElementById("genCodeBtn").addEventListener("click", () => {
-        generatedCode = createRandomPasscode();
-        document.getElementById("genCodeDisplay").textContent = generatedCode;
-      });
-      document.getElementById("copyCodeBtn").addEventListener("click", async () => {
-        if (!generatedCode) return;
-        await navigator.clipboard.writeText(generatedCode).catch(() => {});
-        toast("Passcode copied to clipboard.");
       });
 
       document.getElementById("signInBtn").addEventListener("click", handleSignIn);
       document.getElementById("registerBtn").addEventListener("click", handleRegister);
       document.getElementById("siCode").addEventListener("keydown", e => { if (e.key === "Enter") handleSignIn(); });
+      document.getElementById("regPasswordConfirm").addEventListener("keydown", e => { if (e.key === "Enter") handleRegister(); });
 
-      // Navigation & Calendar Controls
       document.querySelectorAll(".view-toggle button[data-view]").forEach(btn => {
         btn.addEventListener("click", () => showView(btn.getAttribute("data-view")));
       });
@@ -1344,6 +1415,16 @@
         if (cell) openLogModal(cell.getAttribute("data-iso"));
       });
 
+      document.getElementById("adminUsersTableBody").addEventListener("click", e => {
+        const roleBtn = e.target.closest("[data-role-email]");
+        if (roleBtn) {
+          handleRoleChange(roleBtn.getAttribute("data-role-email"), roleBtn.getAttribute("data-new-role"));
+          return;
+        }
+        const delBtn = e.target.closest("[data-del-email]");
+        if (delBtn) handleDeleteUser(delBtn.getAttribute("data-del-email"));
+      });
+
       document.getElementById("quickLogBtn").addEventListener("click", () => openLogModal(todayStr()));
       document.getElementById("closeModalBtn").addEventListener("click", closeLogModal);
       document.getElementById("logModal").addEventListener("click", e => { if (e.target.id === "logModal") closeLogModal(); });
@@ -1352,16 +1433,18 @@
 
       document.getElementById("entrySearch").addEventListener("input", renderAll);
       document.getElementById("refreshSnapBtn").addEventListener("click", () => pollSnapshot(true));
+      document.getElementById("refreshUsersBtn").addEventListener("click", () => pollSnapshot(true));
       document.getElementById("signOutBtn").addEventListener("click", signOut);
       document.getElementById("saveCfgBtn").addEventListener("click", saveCfg);
       document.getElementById("retryQueueBtn").addEventListener("click", () => retryUnsentEntries(true));
+      document.getElementById("testExcelBtn").addEventListener("click", handleTestExcel);
 
       await pollSnapshot(false);
       await retryUnsentEntries(false);
       startAutoPolling();
 
       const saved = JSON.parse(localStorage.getItem(KEYS.USER) || "null");
-      if (saved && saved.email) {
+      if (saved && saved.email && saved.passHash) {
         currentUser = saved;
         bootApp();
       }
