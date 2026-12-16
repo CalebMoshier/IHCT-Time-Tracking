@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T17:23:01.356Z",
+  "updatedAt": "2026-12-16T17:24:15.442Z",
   "users": [
     {
       "email": "ca213459@ucf.edu",
@@ -9,6 +9,20 @@
     }
   ],
   "entries": [
+    {
+      "EntryID": "ent_1797441854287",
+      "WorkDate": "2026-12-16",
+      "Technician": "Caleb Moshier",
+      "Email": "ca213459@ucf.edu",
+      "ServiceNowUser": "ca213459",
+      "TaskTicket": "Testing TimeSync",
+      "RoomBuilding": "COM-207",
+      "AVWorkCategory": "Documentation, Training & Admin",
+      "HoursWorked": 1,
+      "Notes": "",
+      "ServiceNowStatus": "Pending",
+      "Description": "Testing newest version"
+    },
     {
       "EntryID": "ent_1797441226911",
       "WorkDate": "2026-12-16",
