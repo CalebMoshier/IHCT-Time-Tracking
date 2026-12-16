@@ -28,52 +28,75 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg-page);
       color: var(--text-primary);
-      line-height: 1.5;
-      min-height: 100vh;
+      line-height: 1.45;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
     .ucf-utility-bar {
       background: var(--ucf-black);
       color: #FFFFFF;
-      padding: 6px 24px;
-      font-size: 0.78rem;
+      padding: 5px 18px;
+      font-size: 0.75rem;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       font-weight: 700;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
+      flex-shrink: 0;
       gap: 8px;
     }
     .ucf-tag { color: var(--ucf-gold); display: inline-flex; align-items: center; gap: 8px; }
-    .ucf-dot { width: 10px; height: 10px; background: var(--ucf-gold); border-radius: 50%; display: inline-block; }
+    .ucf-dot { width: 9px; height: 9px; background: var(--ucf-gold); border-radius: 50%; display: inline-block; }
 
     header.site-header {
       background: #141414;
       color: #FFFFFF;
-      border-bottom: 4px solid var(--ucf-gold);
-      padding: 16px 24px;
+      border-bottom: 3px solid var(--ucf-gold);
+      padding: 10px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 10px;
+      flex-shrink: 0;
     }
-    .brand h1 { font-size: 1.45rem; font-weight: 800; color: #FFFFFF; line-height: 1.15; }
-    .brand .sub { font-size: 0.85rem; color: var(--ucf-gold); font-weight: 500; display: block; margin-top: 2px; }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.25rem; font-weight: 800; color: #FFFFFF; line-height: 1.1; }
+    .brand .sub { font-size: 0.78rem; color: var(--ucf-gold); font-weight: 600; display: block; }
 
-    .badge {
-      padding: 4px 10px;
+    .view-toggle {
+      display: inline-flex;
+      background: #242424;
+      border: 1px solid #3D3D3D;
+      border-radius: var(--radius);
+      padding: 2px;
+      gap: 2px;
+    }
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      color: #D1D5DB;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
       border-radius: 4px;
-      font-size: 0.76rem;
+    }
+    .view-toggle button:hover { background: #333333; color: #FFFFFF; }
+    .view-toggle button.active { background: var(--ucf-gold); color: var(--ucf-black); }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .badge {
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 0.74rem;
       font-weight: 700;
       background: #262626;
       border: 1px solid #444444;
@@ -81,277 +104,613 @@
     }
     .badge.gold { background: var(--ucf-gold); color: var(--ucf-black); border-color: var(--ucf-gold); }
     .badge.staff { background: #FFFFFF; color: var(--ucf-black); border-color: #FFFFFF; }
-    .badge.ok { background: #143622; color: #86EFAC; border-color: #22C55E; }
-    .badge.warn { background: #3B2B08; color: #FDE047; border-color: #EAB308; }
 
-    .pill { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; }
-    .pill.synced { background: var(--success-bg); color: var(--success-text); }
-    .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
-
-    .container { max-width: 1200px; width: 100%; margin: 0 auto; padding: 22px 24px; flex: 1; }
-
-    button, a.btn-link {
+    button {
       cursor: pointer;
       border: 1px solid var(--border-dark);
       background: #FFFFFF;
       color: var(--text-primary);
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: var(--radius);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 700;
-      text-decoration: none;
-      display: inline-block;
     }
-    button:hover, a.btn-link:hover { background: #EAECEF; border-color: var(--ucf-black); }
-    button.primary, a.btn-link.primary { background: var(--ucf-gold); border-color: var(--ucf-gold); color: var(--ucf-black); }
-    button.primary:hover, a.btn-link.primary:hover { background: var(--ucf-gold-hover); }
+    button:hover { background: #EAECEF; border-color: var(--ucf-black); }
+    button.primary { background: var(--ucf-gold); border-color: var(--ucf-gold); color: var(--ucf-black); }
+    button.primary:hover { background: var(--ucf-gold-hover); }
     button.black { background: var(--ucf-black); border-color: var(--ucf-black); color: #FFFFFF; }
     button.danger { background: var(--danger-bg); border-color: #F28B82; color: var(--danger-text); }
-    button.sm, a.btn-link.sm { padding: 5px 10px; font-size: 0.8rem; }
+    button.sm { padding: 5px 10px; font-size: 0.78rem; }
 
-    input, select {
+    input, select, textarea {
       width: 100%;
       background: #FFFFFF;
       border: 1px solid var(--border-dark);
       color: var(--text-primary);
-      padding: 9px 11px;
+      padding: 8px 10px;
       border-radius: var(--radius);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
+      font-family: inherit;
     }
-    label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+    label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; }
+    .form-group { margin-bottom: 11px; }
+    .muted { color: var(--text-secondary); font-size: 0.82rem; }
 
+    /* Main Full-Viewport App Shell */
+    #mainApp {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+    }
+    .view-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+    .view-panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Full-Window Calendar */
+    #calView {
+      padding: 12px 16px 14px;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .cal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+    .cal-nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cal-title { font-size: 1.12rem; font-weight: 800; min-width: 190px; }
+    .cal-hrs-pill {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .mode-switch button {
+      border: none;
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      background: #FFFFFF;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+    .mode-switch button:last-child { border-right: none; }
+    .mode-switch button.active { background: var(--ucf-black); color: var(--ucf-gold); }
+
+    .cal-surface {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: grid;
+      overflow: hidden;
+    }
+    .cal-surface.mode-month { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-surface.mode-week { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+    .cal-surface.mode-workweek { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+
+    .cal-dow {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 7px 4px;
+      border-right: 1px solid #2E2E2E;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cal-dow:last-child { border-right: none; }
+
+    .cal-cell {
+      min-width: 0;
+      min-height: 0;
+      background: #FFFFFF;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .cal-cell:hover { background: #FFFDF2; }
+    .cal-cell.empty { background: var(--bg-subtle); cursor: default; }
+    .cal-cell.today { background: #FFFBEB; box-shadow: inset 0 0 0 2px var(--ucf-gold); }
+
+    .cal-day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .cal-day-num { font-size: 0.84rem; font-weight: 800; }
+    .cal-day-actions { display: inline-flex; align-items: center; gap: 4px; }
+    .cal-hrs-badge {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+    .cal-add-btn {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      line-height: 18px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+      border-radius: 4px;
+      background: var(--ucf-gold);
+      border: 1px solid var(--ucf-gold-hover);
+      color: var(--ucf-black);
+    }
+
+    .cal-entries-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cal-chip {
+      font-size: 0.72rem;
+      line-height: 1.25;
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--ucf-metallic);
+      border-radius: 3px;
+      padding: 3px 5px;
+      min-width: 0;
+    }
+    .cal-chip-title {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cal-chip-meta {
+      font-size: 0.67rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Scrollable Table & Settings Views */
+    .scroll-view {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 20px;
+    }
+    .inner-wrap { max-width: 1240px; margin: 0 auto; width: 100%; }
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-top: 3px solid var(--ucf-black);
       border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 20px;
-      min-width: 0;
+      padding: 18px;
+      margin-bottom: 16px;
     }
     .card.gold-top { border-top-color: var(--ucf-gold); }
-    .card h2 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
-
-    .grid-2-tight { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .form-group { margin-bottom: 12px; }
-    .muted { color: var(--text-secondary); font-size: 0.84rem; }
-
-    .kpi {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--ucf-gold);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-    }
-    .kpi .label { font-size: 0.78rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; }
-    .kpi .val { font-size: 1.65rem; font-weight: 800; margin-top: 2px; }
-
-    .nav-tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 2px solid var(--border); flex-wrap: wrap; }
-    .tab-btn { border: 1px solid transparent; border-bottom: none; background: transparent; color: var(--text-secondary); padding: 10px 18px; border-radius: 6px 6px 0 0; margin-bottom: -2px; }
-    .tab-btn.active { background: var(--ucf-black); color: var(--ucf-gold); border-color: var(--ucf-black); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .kpi { background: #FFFFFF; border: 1px solid var(--border); border-left: 5px solid var(--ucf-gold); border-radius: var(--radius); padding: 12px 15px; }
+    .kpi .label { font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; }
+    .kpi .val { font-size: 1.5rem; font-weight: 800; }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
-    th { color: #FFFFFF; background: var(--ucf-black); font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: #FFFFFF; background: var(--ucf-black); font-size: 0.76rem; }
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+    .pill.synced { background: var(--success-bg); color: var(--success-text); }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
 
+    /* Auth Gate */
+    #authGate {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .auth-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .auth-tabs button { flex: 1; }
+    .auth-tabs button.active { background: var(--ucf-black); color: var(--ucf-gold); border-color: var(--ucf-black); }
     .auth-error {
       background: var(--danger-bg);
       color: var(--danger-text);
       border: 1px solid #F28B82;
       border-radius: var(--radius);
       padding: 8px 10px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       display: none;
     }
+    .code-box {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: #FFFBEB;
+      border: 1px dashed var(--ucf-metallic);
+      padding: 10px;
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+    }
+    .code-val {
+      flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--ucf-black);
+    }
 
-    #authGate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 26px 16px; }
-    .auth-card { width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid var(--border); border-top: 5px solid var(--ucf-gold); border-radius: var(--radius); padding: 26px; }
-    #toastBanner { position: fixed; bottom: 20px; right: 20px; max-width: 420px; background: var(--ucf-black); color: #FFFFFF; border-left: 6px solid var(--ucf-gold); padding: 13px 16px; border-radius: var(--radius); display: none; z-index: 200; font-size: 0.88rem; }
+    /* Modal for Logging Time from Calendar */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 150;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: var(--radius);
+      border-top: 5px solid var(--ucf-gold);
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .day-existing {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .day-existing-item {
+      padding: 7px 9px;
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--ucf-gold);
+      border-radius: 4px;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+    }
+
+    #toastBanner {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      max-width: 400px;
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border-left: 5px solid var(--ucf-gold);
+      padding: 11px 15px;
+      border-radius: var(--radius);
+      display: none;
+      z-index: 250;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 768px) {
+      body { overflow: auto; height: auto; }
+      #calView { overflow: visible; }
+      .cal-surface { min-height: 520px; overflow-x: auto; }
+    }
   </style>
 </head>
 <body>
   <div class="ucf-utility-bar">
-    <span class="ucf-tag"><span class="ucf-dot"></span> University of Central Florida &bull; TimeSync</span>
-    <span id="snapshotSyncMeta">Auto-sync: Starting...</span>
+    <span class="ucf-tag"><span class="ucf-dot"></span> University of Central Florida &bull; IHCT TimeSync</span>
+    <span id="snapshotSyncMeta">Syncing data.json...</span>
   </div>
 
+  <!-- AUTH GATE -->
   <div id="authGate">
     <div class="auth-card">
-      <h2 style="margin-bottom:6px;">TimeSync Sign In</h2>
-      <p class="muted" style="margin-bottom:14px;">Sign in with your <strong>@ucf.edu</strong> account for automatic recurring sync.</p>
+      <h2 style="margin-bottom:4px;">IHCT TimeSync</h2>
+      <p class="muted" style="margin-bottom:14px;">Sign in with your <strong>@ucf.edu</strong> email and passcode.</p>
+      <div class="auth-tabs">
+        <button type="button" id="authTabSignIn" class="active">Sign In</button>
+        <button type="button" id="authTabRegister">New User / Generate Code</button>
+      </div>
       <div id="authErrorBox" class="auth-error"></div>
-      <div class="form-group">
-        <label for="loginName">Full Name *</label>
-        <input type="text" id="loginName" placeholder="Caleb Moshier" />
+
+      <div id="signInPane">
+        <div class="form-group">
+          <label for="siEmail">UCF Email (@ucf.edu) *</label>
+          <input type="email" id="siEmail" placeholder="name@ucf.edu" />
+        </div>
+        <div class="form-group">
+          <label for="siCode">Passcode *</label>
+          <input type="password" id="siCode" placeholder="Enter your passcode" />
+        </div>
+        <button type="button" id="signInBtn" class="primary" style="width:100%;">Sign In</button>
       </div>
-      <div class="form-group">
-        <label for="loginEmail">UCF Email (@ucf.edu) *</label>
-        <input type="email" id="loginEmail" placeholder="ca213459@ucf.edu" />
+
+      <div id="registerPane" style="display:none;">
+        <div class="form-group">
+          <label for="regName">Full Name *</label>
+          <input type="text" id="regName" placeholder="Caleb Moshier" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">UCF Email (@ucf.edu) *</label>
+          <input type="email" id="regEmail" placeholder="name@ucf.edu" />
+        </div>
+        <label>Your Generated Passcode (save this!)</label>
+        <div class="code-box">
+          <span class="code-val" id="genCodeDisplay">Click Generate</span>
+          <button type="button" id="genCodeBtn" class="sm black">Generate</button>
+          <button type="button" id="copyCodeBtn" class="sm">Copy</button>
+        </div>
+        <button type="button" id="registerBtn" class="primary" style="width:100%;">Save Passcode to Tracker &amp; Sign In</button>
       </div>
-      <button type="button" id="loginSubmitBtn" class="primary" style="width:100%;">Sign In</button>
     </div>
   </div>
 
-  <div id="mainApp" style="display:none;">
+  <!-- MAIN APPLICATION -->
+  <div id="mainApp">
     <header class="site-header">
       <div class="brand">
-        <h1>TimeSync</h1>
-        <span class="sub">IHCT Time Tracker &bull; Cloudflare Worker + Snapshot Sync</span>
+        <div>
+          <h1>TimeSync</h1>
+          <span class="sub">IHCT Classroom AV Operations</span>
+        </div>
+        <div class="view-toggle">
+          <button type="button" id="navCalBtn" class="active" data-view="calView">Calendar</button>
+          <button type="button" id="navAllBtn" data-view="allView">All Entries</button>
+          <button type="button" id="navCfgBtn" class="admin-only" data-view="cfgView" style="display:none;">Settings</button>
+        </div>
       </div>
       <div class="header-actions">
+        <button type="button" id="quickLogBtn" class="sm primary">+ Log Time</button>
+        <button type="button" id="refreshSnapBtn" class="sm">Sync Now</button>
         <span id="roleBadge" class="badge staff">STAFF</span>
         <span id="userBadge" class="badge">User</span>
-        <span id="workerBadge" class="badge warn">Worker: Not Set</span>
-        <a href="./calendar.html" class="btn-link sm primary">Open Calendar</a>
-        <button type="button" id="refreshSnapBtn" class="sm">Sync Now</button>
         <button type="button" id="signOutBtn" class="sm danger">Sign Out</button>
       </div>
     </header>
 
-    <main class="container">
-      <div class="grid-3" style="margin-bottom:18px;">
-        <div class="kpi">
-          <div class="label">Total Hours</div>
-          <div class="val" id="kpiHours">0.00</div>
+    <!-- VIEW 1: FULL-WINDOW CALENDAR (DEFAULT) -->
+    <section id="calView" class="view-panel active">
+      <div class="cal-toolbar">
+        <div class="cal-nav-group">
+          <button type="button" id="calPrevBtn" class="sm">&larr; Prev</button>
+          <button type="button" id="calTodayBtn" class="sm black">Today</button>
+          <button type="button" id="calNextBtn" class="sm">Next &rarr;</button>
+          <span class="cal-title" id="calTitle">Month</span>
+          <span class="cal-hrs-pill" id="calPeriodHours">0.00 hrs</span>
         </div>
-        <div class="kpi">
-          <div class="label">Cross-Correlated w/ data.json</div>
-          <div class="val" id="kpiCorrelated">0 / 0</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Awaiting 10-Min Snapshot</div>
-          <div class="val" id="kpiPendingSnap">0</div>
-        </div>
-      </div>
-
-      <nav class="nav-tabs">
-        <button type="button" class="tab-btn active" data-tab="logTab">Log Time</button>
-        <button type="button" class="tab-btn" data-tab="allTab">All Entries &amp; Correlation</button>
-        <button type="button" class="tab-btn admin-only" data-tab="cfgTab">Settings (Admin)</button>
-      </nav>
-
-      <div id="logTab" class="tab-panel active">
-        <div class="card gold-top">
-          <h2>Log Time Entry</h2>
-          <p class="muted" style="margin-bottom:12px;">Posts to your Cloudflare Worker endpoint and cross-correlates automatically with <code>data.json</code>.</p>
-          <div class="grid-2-tight">
-            <div class="form-group">
-              <label for="fDate">Work Date *</label>
-              <input type="date" id="fDate" />
-            </div>
-            <div class="form-group">
-              <label for="fTicket">Ticket / Task # *</label>
-              <input type="text" id="fTicket" placeholder="INC0010422 or New" />
-            </div>
-            <div class="form-group">
-              <label for="fRoom">Room / Building</label>
-              <input type="text" id="fRoom" placeholder="COM-207" />
-            </div>
-            <div class="form-group">
-              <label for="fCategory">AV Work Category *</label>
-              <select id="fCategory">
-                <option>Classroom Support / Break-Fix</option>
-                <option>AV System Integration &amp; Install</option>
-                <option>Preventive Maintenance &amp; Room Checks</option>
-                <option>DSP / Control System Programming</option>
-                <option>Equipment Repair &amp; RMA</option>
-                <option>Live Event &amp; Lecture Capture Support</option>
-                <option>System Design &amp; Site Surveys</option>
-                <option>Inventory &amp; Asset Management</option>
-                <option>Documentation, Training &amp; Admin</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="fHours">Hours Worked *</label>
-              <input type="number" id="fHours" step="0.05" min="0.05" value="1.00" />
-            </div>
-            <div class="form-group">
-              <label for="fDesc">Description</label>
-              <input type="text" id="fDesc" placeholder="IHCT: Room check or project title" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="fNotes">Notes</label>
-            <input type="text" id="fNotes" placeholder="Work details..." />
-          </div>
-          <button type="button" id="addEntryBtn" class="primary">Save &amp; Send via Worker</button>
+        <div class="mode-switch">
+          <button type="button" data-mode="month" class="active">Month</button>
+          <button type="button" data-mode="week">Week</button>
+          <button type="button" data-mode="workweek">Work Week (M-F)</button>
         </div>
       </div>
+      <div id="calSurface" class="cal-surface mode-month"></div>
+    </section>
 
-      <div id="allTab" class="tab-panel">
-        <div class="card">
-          <h2>Entries &amp; data.json Cross-Correlation</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Technician</th>
-                  <th>Ticket</th>
-                  <th>Description</th>
-                  <th>Room</th>
-                  <th>Hours</th>
-                  <th>Correlation</th>
-                  <th>ServiceNow</th>
-                </tr>
-              </thead>
-              <tbody id="entriesTableBody"></tbody>
-            </table>
+    <!-- VIEW 2: ALL ENTRIES -->
+    <section id="allView" class="view-panel">
+      <div class="scroll-view">
+        <div class="inner-wrap">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="label">Total Logged Hours</div>
+              <div class="val" id="kpiHours">0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Synced in data.json</div>
+              <div class="val" id="kpiCorrelated">0 / 0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Pending Sync</div>
+              <div class="val" id="kpiPendingSnap">0</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+              <h2>All Time Entries</h2>
+              <input type="text" id="entrySearch" placeholder="Filter by tech, ticket, room, or description..." style="max-width:340px;" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Technician</th>
+                    <th>Ticket</th>
+                    <th>Description</th>
+                    <th>Room</th>
+                    <th>Hours</th>
+                    <th>Sync Status</th>
+                  </tr>
+                </thead>
+                <tbody id="entriesTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div id="cfgTab" class="tab-panel admin-only">
-        <div class="card gold-top">
-          <h2>Cloudflare Worker &amp; Auto-Poll Settings</h2>
-          <div class="form-group">
-            <label for="cfgWorkerUrl">Cloudflare Worker URL (e.g., https://timesync-api.your-subdomain.workers.dev)</label>
-            <input type="url" id="cfgWorkerUrl" placeholder="https://timesync-api.example.workers.dev" />
-          </div>
-          <div class="form-group">
-            <label for="cfgWorkerKey">Optional X-TimeSync-Key Header</label>
-            <input type="text" id="cfgWorkerKey" placeholder="Optional shared secret" />
-          </div>
-          <div class="form-group">
-            <label for="cfgSnapshotUrl">Snapshot JSON URL (Default: ./data.json or Worker /snapshot URL)</label>
-            <input type="text" id="cfgSnapshotUrl" value="./data.json" />
-          </div>
-          <div class="form-group">
-            <label for="cfgPollMinutes">Auto-Refresh Interval (Minutes)</label>
-            <input type="number" id="cfgPollMinutes" min="1" max="60" value="5" />
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="saveCfgBtn" class="primary">Save Settings</button>
-            <button type="button" id="retryQueueBtn" class="black">Retry Unsent Entries</button>
+    <!-- VIEW 3: SETTINGS (ADMIN ONLY) -->
+    <section id="cfgView" class="view-panel admin-only">
+      <div class="scroll-view">
+        <div class="inner-wrap" style="max-width:760px;">
+          <div class="card gold-top">
+            <h2 style="margin-bottom:8px;">Admin Settings</h2>
+            <p class="muted" style="margin-bottom:14px;">Only admins can access this tab. Set <code>DEFAULT_WORKER_URL</code> in <code>index.html</code> so all standard users connect automatically.</p>
+            <div class="form-group">
+              <label for="cfgWorkerUrl">Cloudflare Worker URL</label>
+              <input type="url" id="cfgWorkerUrl" placeholder="https://timesync-api.example.workers.dev" />
+            </div>
+            <div class="form-group">
+              <label for="cfgWorkerKey">Optional X-TimeSync-Key Header</label>
+              <input type="text" id="cfgWorkerKey" placeholder="Leave blank if WORKER_API_KEY is not set" />
+            </div>
+            <div class="form-group">
+              <label for="cfgSnapshotUrl">Snapshot JSON URL</label>
+              <input type="text" id="cfgSnapshotUrl" value="./data.json" />
+            </div>
+            <div class="form-group">
+              <label for="cfgPollMinutes">Auto-Refresh Interval (Minutes)</label>
+              <input type="number" id="cfgPollMinutes" min="1" max="60" value="5" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <button type="button" id="saveCfgBtn" class="primary">Save Settings</button>
+              <button type="button" id="retryQueueBtn" class="black">Retry Unsent Entries</button>
+            </div>
+            <p class="muted" id="adminUsersCount">Registered accounts in data.json: 0</p>
           </div>
         </div>
       </div>
-    </main>
+    </section>
+  </div>
+
+  <!-- LOG TIME MODAL (OPENED FROM CALENDAR OR HEADER) -->
+  <div id="logModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalTitle">Log Time</h2>
+        <button type="button" id="closeModalBtn" class="sm">Close</button>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="fDate">Work Date *</label>
+          <input type="date" id="fDate" />
+        </div>
+        <div class="form-group">
+          <label for="fTicket">Ticket / Task # *</label>
+          <input type="text" id="fTicket" placeholder="INC0010422 or New" />
+        </div>
+        <div class="form-group">
+          <label for="fRoom">Room / Building</label>
+          <input type="text" id="fRoom" placeholder="COM-207" />
+        </div>
+        <div class="form-group">
+          <label for="fCategory">AV Work Category *</label>
+          <select id="fCategory">
+            <option>Classroom Support / Break-Fix</option>
+            <option>AV System Integration &amp; Install</option>
+            <option>Preventive Maintenance &amp; Room Checks</option>
+            <option>DSP / Control System Programming</option>
+            <option>Equipment Repair &amp; RMA</option>
+            <option>Live Event &amp; Lecture Capture Support</option>
+            <option>System Design &amp; Site Surveys</option>
+            <option>Inventory &amp; Asset Management</option>
+            <option>Documentation, Training &amp; Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fHours">Hours Worked *</label>
+          <input type="number" id="fHours" step="0.05" min="0.05" value="1.00" />
+        </div>
+        <div class="form-group">
+          <label for="fDesc">Description</label>
+          <input type="text" id="fDesc" placeholder="IHCT: Room check or task summary" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="fNotes">Notes</label>
+        <input type="text" id="fNotes" placeholder="Additional work details..." />
+      </div>
+      <button type="button" id="addEntryBtn" class="primary" style="width:100%;">Save &amp; Sync Entry</button>
+
+      <div class="day-existing">
+        <strong style="font-size:0.84rem; display:block; margin-bottom:8px;" id="modalDayListTitle">Logged on this day</strong>
+        <div id="modalDayList"></div>
+      </div>
+    </div>
   </div>
 
   <div id="toastBanner"></div>
 
   <script>
+    // SET YOUR CLOUDFLARE WORKER URL HERE SO STANDARD USERS CONNECT AUTOMATICALLY:
+    const DEFAULT_WORKER_URL = "https://YOUR-WORKER-URL.workers.dev";
     const ADMIN_EMAILS = ["ca213459@ucf.edu"];
+
     const KEYS = {
-      USER: "timesync_cf_user_v1",
+      USER: "timesync_cf_user_v2",
+      USERS_CACHE: "timesync_cf_users_cache_v2",
       ENTRIES: "timesync_cf_entries_v1",
       CFG: "timesync_cf_cfg_v1"
     };
 
     let currentUser = null;
     let pollTimer = null;
+    let calMode = "month"; // "month" | "week" | "workweek"
+    let anchorDate = new Date();
+    let generatedCode = "";
 
-    function todayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    function toLocalISO(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
     }
+
+    function parseLocalISO(iso) {
+      const [y, m, d] = String(iso || todayStr()).slice(0, 10).split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function todayStr() { return toLocalISO(new Date()); }
 
     function normalizeDate(val) {
       if (!val) return todayStr();
@@ -362,7 +721,7 @@
       const s = String(val).trim();
       if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
       const dt = new Date(s);
-      return !isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : todayStr();
+      return !isNaN(dt.getTime()) ? toLocalISO(dt) : todayStr();
     }
 
     function esc(s) {
@@ -374,24 +733,40 @@
       el.innerHTML = msg;
       el.style.display = "block";
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.style.display = "none"; }, 4500);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 4200);
+    }
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function createRandomPasscode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const arr = new Uint8Array(8);
+      crypto.getRandomValues(arr);
+      const p1 = Array.from(arr.slice(0, 4)).map(n => chars[n % chars.length]).join("");
+      const p2 = Array.from(arr.slice(4, 8)).map(n => chars[n % chars.length]).join("");
+      return `IHCT-${p1}-${p2}`;
     }
 
     function getCfg() {
+      const defaultClean = DEFAULT_WORKER_URL.includes("YOUR-WORKER-URL") ? "" : DEFAULT_WORKER_URL.replace(/\/+$/, "");
       try {
         const c = JSON.parse(localStorage.getItem(KEYS.CFG) || "{}");
         return {
-          workerUrl: (c.workerUrl || "").replace(/\/+$/, ""),
+          workerUrl: (c.workerUrl || defaultClean).replace(/\/+$/, ""),
           workerKey: c.workerKey || "",
           snapshotUrl: c.snapshotUrl || "./data.json",
           pollMinutes: Math.max(1, Number(c.pollMinutes) || 5)
         };
       } catch {
-        return { workerUrl: "", workerKey: "", snapshotUrl: "./data.json", pollMinutes: 5 };
+        return { workerUrl: defaultClean, workerKey: "", snapshotUrl: "./data.json", pollMinutes: 5 };
       }
     }
 
     function saveCfg() {
+      if (!currentUser || currentUser.role !== "admin") return;
       const c = {
         workerUrl: document.getElementById("cfgWorkerUrl").value.trim().replace(/\/+$/, ""),
         workerKey: document.getElementById("cfgWorkerKey").value.trim(),
@@ -399,25 +774,35 @@
         pollMinutes: Math.max(1, Number(document.getElementById("cfgPollMinutes").value) || 5)
       };
       localStorage.setItem(KEYS.CFG, JSON.stringify(c));
-      updateWorkerBadge();
       startAutoPolling();
-      toast("Settings saved.");
+      toast("Admin settings saved.");
     }
 
-    function updateWorkerBadge() {
-      const b = document.getElementById("workerBadge");
-      const hasUrl = Boolean(getCfg().workerUrl);
-      b.textContent = hasUrl ? "Worker: Connected" : "Worker: Not Set";
-      b.className = hasUrl ? "badge ok" : "badge warn";
+    function getUsersCache() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(KEYS.USERS_CACHE) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    }
+
+    function mergeUsersCache(remoteUsers) {
+      const map = new Map(getUsersCache().map(u => [String(u.email || "").toLowerCase(), u]));
+      (remoteUsers || []).forEach(u => {
+        const em = String(u.email || "").toLowerCase().trim();
+        if (em && u.passHash) map.set(em, { email: em, name: u.name || em, passHash: u.passHash });
+      });
+      const merged = Array.from(map.values());
+      localStorage.setItem(KEYS.USERS_CACHE, JSON.stringify(merged));
+      const cnt = document.getElementById("adminUsersCount");
+      if (cnt) cnt.textContent = `Registered accounts in data.json: ${merged.length}`;
+      return merged;
     }
 
     function getEntries() {
       try {
         const arr = JSON.parse(localStorage.getItem(KEYS.ENTRIES) || "[]");
         return Array.isArray(arr) ? arr : [];
-      } catch {
-        return [];
-      }
+      } catch { return []; }
     }
 
     function saveEntries(arr) {
@@ -458,13 +843,11 @@
         let target = byId.get(id) || byKey.get(k);
         if (!target) {
           target = {
-            id,
-            date,
+            id, date,
             techName: String(raw.Technician || raw.techName || techEmail || "Team Member").trim(),
             techEmail,
             snUser: String(raw.ServiceNowUser || raw.snUser || techEmail.split("@")[0] || "").trim(),
-            task,
-            description,
+            task, description,
             room: String(raw.RoomBuilding || raw.room || "").trim(),
             category: String(raw.AVWorkCategory || raw.category || "Classroom Support / Break-Fix").trim(),
             hours: +hours.toFixed(2),
@@ -486,12 +869,31 @@
         matchedIds.add(target.id);
       });
 
-      entries.forEach(e => {
-        e.correlatedInSnapshot = matchedIds.has(e.id);
-      });
-
+      entries.forEach(e => { e.correlatedInSnapshot = matchedIds.has(e.id); });
       saveEntries(entries);
       return added;
+    }
+
+    async function pollSnapshot(manual = false) {
+      const cfg = getCfg();
+      const rawUrl = cfg.snapshotUrl || "./data.json";
+      try {
+        const targetUrl = /^https?:\/\//i.test(rawUrl)
+          ? (() => { const u = new URL(rawUrl); u.searchParams.set("_ts", String(Date.now())); return u.toString(); })()
+          : `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}_ts=${Date.now()}`;
+        const res = await fetch(targetUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
+        if (Array.isArray(payload.users)) mergeUsersCache(payload.users);
+        const added = crossCorrelate(rows);
+        document.getElementById("snapshotSyncMeta").textContent = `Synced ${new Date().toLocaleTimeString()} (every ${cfg.pollMinutes}m)`;
+        if (currentUser) renderAll();
+        if (manual) toast(`Synced (${added} new entry${added === 1 ? "" : "ies"}).`);
+      } catch {
+        document.getElementById("snapshotSyncMeta").textContent = `Offline / Waiting for data.json`;
+        if (manual) toast("Could not reach data.json yet.");
+      }
     }
 
     async function postEntryToWorker(entry) {
@@ -519,78 +921,275 @@
           })
         });
         return resp.ok;
-      } catch {
-        return false;
-      }
+      } catch { return false; }
     }
 
     async function retryUnsentEntries(manual = false) {
-      const cfg = getCfg();
-      if (!cfg.workerUrl) return;
       const entries = getEntries();
       const unsent = entries.filter(e => !e.postedToWorker && !e.correlatedInSnapshot);
-      if (!unsent.length) {
-        if (manual) toast("All local entries have already been sent.");
-        return;
-      }
-      let sentCount = 0;
+      if (!unsent.length) { if (manual) toast("No unsent entries in queue."); return; }
+      let count = 0;
       for (const e of unsent) {
-        if (await postEntryToWorker(e)) {
-          e.postedToWorker = true;
-          sentCount++;
-        }
+        if (await postEntryToWorker(e)) { e.postedToWorker = true; count++; }
       }
-      if (sentCount > 0) {
+      if (count > 0) {
         saveEntries(entries);
         renderAll();
-        if (manual) toast(`Retried and sent ${sentCount} queued entry(ies).`);
+        if (manual) toast(`Sent ${count} queued entry(ies).`);
       } else if (manual) {
-        toast("Retry failed—check your Worker URL or network.");
-      }
-    }
-
-    async function pollSnapshot(manual = false) {
-      const cfg = getCfg();
-      const rawUrl = cfg.snapshotUrl || "./data.json";
-      const isWorkerFetch = cfg.workerUrl && rawUrl.startsWith(cfg.workerUrl);
-      const headers = (isWorkerFetch && cfg.workerKey) ? { "X-TimeSync-Key": cfg.workerKey } : {};
-      try {
-        const targetUrl = /^https?:\/\//i.test(rawUrl)
-          ? (() => { const u = new URL(rawUrl); u.searchParams.set("_ts", String(Date.now())); return u.toString(); })()
-          : `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}_ts=${Date.now()}`;
-
-        const res = await fetch(targetUrl, { cache: "no-store", headers });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const payload = await res.json();
-        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
-        const added = crossCorrelate(rows);
-        document.getElementById("snapshotSyncMeta").textContent = `Auto-synced ${new Date().toLocaleTimeString()} (every ${cfg.pollMinutes}m)`;
-        if (currentUser) renderAll();
-        if (manual) toast(`Synced (${added} new entry${added === 1 ? "" : "ies"} cross-correlated).`);
-      } catch {
-        document.getElementById("snapshotSyncMeta").textContent = `Waiting for data.json (every ${cfg.pollMinutes}m)`;
-        if (manual) toast("Snapshot not reachable yet—verify data.json URL or Worker.");
+        toast("Retry failed—check Worker URL.");
       }
     }
 
     function startAutoPolling() {
       clearInterval(pollTimer);
-      const ms = getCfg().pollMinutes * 60 * 1000;
       pollTimer = setInterval(() => {
         retryUnsentEntries(false);
         pollSnapshot(false);
-      }, ms);
+      }, getCfg().pollMinutes * 60 * 1000);
+    }
+
+    // --- AUTHENTICATION (PASSCODE + DATA.JSON) ---
+    function showAuthError(msg) {
+      const b = document.getElementById("authErrorBox");
+      b.textContent = msg;
+      b.style.display = "block";
+    }
+    function clearAuthError() {
+      const b = document.getElementById("authErrorBox");
+      b.style.display = "none";
+    }
+
+    async function handleRegister() {
+      clearAuthError();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      if (!name) return showAuthError("Please enter your full name.");
+      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
+      if (!generatedCode) return showAuthError("Click Generate to create your passcode first.");
+
+      const passHash = await sha256Hex(`${email}:${generatedCode}`);
+      const cfg = getCfg();
+      if (cfg.workerUrl) {
+        try {
+          const headers = { "Content-Type": "application/json" };
+          if (cfg.workerKey) headers["X-TimeSync-Key"] = cfg.workerKey;
+          const resp = await fetch(cfg.workerUrl, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ action: "register_user", name, email, passHash })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.status === 409) return showAuthError(data.error || "Account already registered. Use Sign In.");
+          if (!resp.ok) return showAuthError(data.error || "Could not save passcode to data.json.");
+        } catch {
+          return showAuthError("Network error contacting Worker to save passcode.");
+        }
+      }
+
+      mergeUsersCache([{ email, name, passHash }]);
+      currentUser = { name, email, role: ADMIN_EMAILS.includes(email) ? "admin" : "staff" };
+      localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
+      bootApp();
+      toast("Passcode saved to data.json! Keep your code somewhere safe.");
+    }
+
+    async function handleSignIn() {
+      clearAuthError();
+      const email = document.getElementById("siEmail").value.trim().toLowerCase();
+      const code = document.getElementById("siCode").value.trim();
+      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
+      if (!code) return showAuthError("Please enter your passcode.");
+
+      await pollSnapshot(false);
+      const users = getUsersCache();
+      const found = users.find(u => u.email === email);
+      if (!found) return showAuthError("Account not found. Switch to 'New User / Generate Code' to create your passcode.");
+
+      const hash = await sha256Hex(`${email}:${code}`);
+      if (hash !== found.passHash) return showAuthError("Incorrect passcode.");
+
+      currentUser = { name: found.name, email, role: ADMIN_EMAILS.includes(email) ? "admin" : "staff" };
+      localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
+      bootApp();
+    }
+
+    function signOut() {
+      localStorage.removeItem(KEYS.USER);
+      currentUser = null;
+      document.getElementById("mainApp").style.display = "none";
+      document.getElementById("authGate").style.display = "flex";
+    }
+
+    // --- CALENDAR RENDERING (MONTH / WEEK / WORK WEEK M-F) ---
+    function getWeekStart(dt, workWeekOnly) {
+      const copy = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      if (workWeekOnly) {
+        const diffToMon = (copy.getDay() + 6) % 7;
+        copy.setDate(copy.getDate() - diffToMon);
+      } else {
+        copy.setDate(copy.getDate() - copy.getDay());
+      }
+      return copy;
+    }
+
+    function shiftCalendar(delta) {
+      if (calMode === "month") {
+        anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + delta, 1);
+      } else {
+        anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta * 7);
+      }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const entries = getEntries();
+      const byDay = {};
+      entries.forEach(e => {
+        const dk = normalizeDate(e.date);
+        (byDay[dk] = byDay[dk] || []).push(e);
+      });
+
+      const surface = document.getElementById("calSurface");
+      surface.className = `cal-surface mode-${calMode}`;
+      const todayISO = todayStr();
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const shortMonths = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      let periodHrs = 0;
+
+      if (calMode === "month") {
+        const y = anchorDate.getFullYear();
+        const m = anchorDate.getMonth();
+        document.getElementById("calTitle").textContent = `${monthNames[m]} ${y}`;
+
+        const startPad = new Date(y, m, 1).getDay();
+        const totalDays = new Date(y, m + 1, 0).getDate();
+        const numRows = Math.ceil((startPad + totalDays) / 7);
+        surface.style.gridTemplateRows = `auto repeat(${numRows}, minmax(0, 1fr))`;
+
+        let html = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<div class="cal-dow">${d}</div>`).join("");
+        for (let i = 0; i < startPad; i++) html += `<div class="cal-cell empty"></div>`;
+
+        for (let day = 1; day <= totalDays; day++) {
+          const iso = toLocalISO(new Date(y, m, day));
+          const items = byDay[iso] || [];
+          const hrs = items.reduce((s, x) => s + Number(x.hours || 0), 0);
+          periodHrs += hrs;
+          const chips = items.map(x => `
+            <div class="cal-chip" title="${esc(x.description || x.task)} (${Number(x.hours).toFixed(2)}h)">
+              <div class="cal-chip-title">${esc(x.description || x.task)} (${Number(x.hours).toFixed(2)}h)</div>
+              <div class="cal-chip-meta">${esc(x.techName)}${x.room ? " &bull; " + esc(x.room) : ""}</div>
+            </div>
+          `).join("");
+
+          html += `
+            <div class="cal-cell ${iso === todayISO ? "today" : ""}" data-iso="${iso}">
+              <div class="cal-day-top">
+                <span class="cal-day-num">${day}</span>
+                <span class="cal-day-actions">
+                  ${hrs > 0 ? `<span class="cal-hrs-badge">${hrs.toFixed(2)}h</span>` : ""}
+                  <button type="button" class="cal-add-btn" data-add-iso="${iso}" title="Log time on ${iso}">+</button>
+                </span>
+              </div>
+              <div class="cal-entries-scroll">${chips}</div>
+            </div>
+          `;
+        }
+
+        const trailing = numRows * 7 - (startPad + totalDays);
+        for (let i = 0; i < trailing; i++) html += `<div class="cal-cell empty"></div>`;
+        surface.innerHTML = html;
+      } else {
+        const isWorkWeek = calMode === "workweek";
+        const numCols = isWorkWeek ? 5 : 7;
+        const start = getWeekStart(anchorDate, isWorkWeek);
+        const days = [];
+        for (let i = 0; i < numCols; i++) {
+          const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          days.push(d);
+        }
+        const first = days[0];
+        const last = days[days.length - 1];
+        document.getElementById("calTitle").textContent =
+          `${shortMonths[first.getMonth()]} ${first.getDate()} – ${shortMonths[last.getMonth()]} ${last.getDate()}, ${last.getFullYear()}`;
+        surface.style.gridTemplateRows = `auto minmax(0, 1fr)`;
+
+        const dayLabels = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+        let html = days.map(d => `<div class="cal-dow">${dayLabels[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}</div>`).join("");
+
+        days.forEach(d => {
+          const iso = toLocalISO(d);
+          const items = byDay[iso] || [];
+          const hrs = items.reduce((s, x) => s + Number(x.hours || 0), 0);
+          periodHrs += hrs;
+
+          const chips = items.length
+            ? items.map(x => `
+                <div class="cal-chip">
+                  <div class="cal-chip-title">${esc(x.description || x.task)}</div>
+                  <div class="cal-chip-meta">${Number(x.hours).toFixed(2)}h &bull; ${esc(x.techName)}${x.room ? " &bull; " + esc(x.room) : ""}</div>
+                  ${x.notes ? `<div class="cal-chip-meta">${esc(x.notes)}</div>` : ""}
+                </div>
+              `).join("")
+            : `<div class="muted" style="font-size:0.75rem; padding:4px 2px;">Click to log time</div>`;
+
+          html += `
+            <div class="cal-cell ${iso === todayISO ? "today" : ""}" data-iso="${iso}">
+              <div class="cal-day-top">
+                <span class="cal-day-num">${shortMonths[d.getMonth()]} ${d.getDate()}</span>
+                <span class="cal-day-actions">
+                  ${hrs > 0 ? `<span class="cal-hrs-badge">${hrs.toFixed(2)}h</span>` : ""}
+                  <button type="button" class="cal-add-btn" data-add-iso="${iso}" title="Log time on ${iso}">+</button>
+                </span>
+              </div>
+              <div class="cal-entries-scroll">${chips}</div>
+            </div>
+          `;
+        });
+        surface.innerHTML = html;
+      }
+
+      document.getElementById("calPeriodHours").textContent = `${periodHrs.toFixed(2)} hrs`;
+    }
+
+    // --- LOG TIME MODAL ---
+    function openLogModal(isoDate) {
+      const targetIso = normalizeDate(isoDate || todayStr());
+      document.getElementById("fDate").value = targetIso;
+      document.getElementById("modalTitle").textContent = `Log Time — ${targetIso}`;
+      renderModalDayEntries(targetIso);
+      document.getElementById("logModal").classList.add("open");
+      document.getElementById("fTicket").focus();
+    }
+
+    function closeLogModal() {
+      document.getElementById("logModal").classList.remove("open");
+    }
+
+    function renderModalDayEntries(isoDate) {
+      const items = getEntries().filter(e => normalizeDate(e.date) === isoDate);
+      const hrs = items.reduce((s, x) => s + Number(x.hours || 0), 0);
+      document.getElementById("modalDayListTitle").textContent = `Logged on ${isoDate} (${hrs.toFixed(2)} hrs total)`;
+      document.getElementById("modalDayList").innerHTML = items.length
+        ? items.map(x => `
+            <div class="day-existing-item">
+              <strong>${esc(x.description || x.task)}</strong> &bull; ${Number(x.hours).toFixed(2)} hrs
+              <div class="muted">${esc(x.techName)} &bull; Ticket: ${esc(x.task)} &bull; Room: ${esc(x.room || "N/A")}</div>
+            </div>
+          `).join("")
+        : `<p class="muted">No entries logged on ${isoDate} yet.</p>`;
     }
 
     async function handleAddEntry() {
       const ticket = document.getElementById("fTicket").value.trim();
       const hoursVal = parseFloat(document.getElementById("fHours").value);
       if (!ticket) return toast("Please enter a Ticket / Task #.");
-      if (!Number.isFinite(hoursVal) || hoursVal <= 0) return toast("Please enter hours greater than 0.");
+      if (!Number.isFinite(hoursVal) || hoursVal <= 0) return toast("Hours must be greater than 0.");
 
+      const dateVal = normalizeDate(document.getElementById("fDate").value);
       const entry = {
         id: "ent_" + Date.now(),
-        date: normalizeDate(document.getElementById("fDate").value),
+        date: dateVal,
         techName: currentUser.name,
         techEmail: currentUser.email,
         snUser: currentUser.email.split("@")[0],
@@ -606,7 +1205,6 @@
       };
 
       entry.postedToWorker = await postEntryToWorker(entry);
-
       const entries = getEntries();
       entries.unshift(entry);
       saveEntries(entries);
@@ -618,22 +1216,27 @@
       document.getElementById("fHours").value = "1.00";
 
       renderAll();
+      renderModalDayEntries(dateVal);
       toast(entry.postedToWorker
-        ? "Sent through Cloudflare Worker to tracker; cross-correlates on next data.json refresh."
-        : "Saved locally (queued for retry); verify Cloudflare Worker URL in Settings.");
+        ? "Entry synced to Excel & data.json!"
+        : "Saved locally (queued for retry).");
     }
 
+    // --- TABLE & APP SHELL ---
     function renderAll() {
       const entries = getEntries();
       const totalHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
       const corrCount = entries.filter(e => e.correlatedInSnapshot).length;
-      const pendingSnap = entries.filter(e => !e.correlatedInSnapshot).length;
-
       document.getElementById("kpiHours").textContent = totalHrs.toFixed(2);
       document.getElementById("kpiCorrelated").textContent = `${corrCount} / ${entries.length}`;
-      document.getElementById("kpiPendingSnap").textContent = String(pendingSnap);
+      document.getElementById("kpiPendingSnap").textContent = String(entries.length - corrCount);
 
-      document.getElementById("entriesTableBody").innerHTML = entries.map(e => `
+      const q = (document.getElementById("entrySearch").value || "").toLowerCase().trim();
+      const filtered = q
+        ? entries.filter(e => `${e.date} ${e.techName} ${e.task} ${e.description} ${e.room} ${e.notes}`.toLowerCase().includes(q))
+        : entries;
+
+      document.getElementById("entriesTableBody").innerHTML = filtered.map(e => `
         <tr>
           <td>${esc(e.date)}</td>
           <td>${esc(e.techName)}</td>
@@ -641,46 +1244,20 @@
           <td>${esc(e.description || "—")}</td>
           <td>${esc(e.room || "—")}</td>
           <td>${Number(e.hours).toFixed(2)}</td>
-          <td><span class="pill ${e.correlatedInSnapshot ? "synced" : "pending"}">${e.correlatedInSnapshot ? "Correlated" : (e.postedToWorker ? "Awaiting Snapshot" : "Queued (Retry)")}</span></td>
-          <td>${esc(e.status || "Pending")}</td>
+          <td><span class="pill ${e.correlatedInSnapshot ? "synced" : "pending"}">${e.correlatedInSnapshot ? "Synced" : (e.postedToWorker ? "Updating" : "Queued")}</span></td>
         </tr>
-      `).join("") || `<tr><td colspan="8" class="muted">No entries loaded yet.</td></tr>`;
+      `).join("") || `<tr><td colspan="7" class="muted">No entries found.</td></tr>`;
+
+      renderCalendar();
     }
 
-    function showAuthError(msg) {
-      const box = document.getElementById("authErrorBox");
-      box.textContent = msg;
-      box.style.display = "block";
-    }
-
-    function triggerSignIn() {
-      const box = document.getElementById("authErrorBox");
-      box.style.display = "none";
-      const nameEl = document.getElementById("loginName");
-      const emailEl = document.getElementById("loginEmail");
-      const name = (nameEl.value || "").trim();
-      const email = (emailEl.value || "").trim().toLowerCase();
-
-      if (!name) { showAuthError("Please enter your full name."); nameEl.focus(); return; }
-      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) { showAuthError("Please enter a valid @ucf.edu email address."); emailEl.focus(); return; }
-
-      currentUser = { name, email, role: ADMIN_EMAILS.includes(email) ? "admin" : "staff" };
-      localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
-      bootApp();
-    }
-
-    function signOut() {
-      localStorage.removeItem(KEYS.USER);
-      currentUser = null;
-      document.getElementById("mainApp").style.display = "none";
-      document.getElementById("authGate").style.display = "flex";
-    }
-
-    function showTab(tabId, btn) {
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById(tabId).classList.add("active");
-      if (btn) btn.classList.add("active");
+    function showView(viewId) {
+      if (viewId === "cfgView" && (!currentUser || currentUser.role !== "admin")) return;
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".view-toggle button").forEach(b => b.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+      const activeBtn = document.querySelector(`.view-toggle button[data-view="${viewId}"]`);
+      if (activeBtn) activeBtn.classList.add("active");
     }
 
     function bootApp() {
@@ -688,44 +1265,99 @@
       document.getElementById("roleBadge").textContent = isAdm ? "ADMIN" : "STAFF";
       document.getElementById("roleBadge").className = isAdm ? "badge gold" : "badge staff";
       document.getElementById("userBadge").textContent = currentUser.name;
-      document.querySelectorAll(".admin-only").forEach(el => { el.style.display = isAdm ? "" : "none"; });
-      const cfg = getCfg();
-      document.getElementById("cfgWorkerUrl").value = cfg.workerUrl;
-      document.getElementById("cfgWorkerKey").value = cfg.workerKey;
-      document.getElementById("cfgSnapshotUrl").value = cfg.snapshotUrl;
-      document.getElementById("cfgPollMinutes").value = String(cfg.pollMinutes);
-      updateWorkerBadge();
+
+      // Completely hide Admin Settings from Standard Users
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.style.display = isAdm ? "" : "none";
+      });
+
+      if (isAdm) {
+        const cfg = getCfg();
+        document.getElementById("cfgWorkerUrl").value = cfg.workerUrl;
+        document.getElementById("cfgWorkerKey").value = cfg.workerKey;
+        document.getElementById("cfgSnapshotUrl").value = cfg.snapshotUrl;
+        document.getElementById("cfgPollMinutes").value = String(cfg.pollMinutes);
+      }
+
       document.getElementById("authGate").style.display = "none";
-      document.getElementById("mainApp").style.display = "block";
+      document.getElementById("mainApp").style.display = "flex";
+      showView("calView");
       renderAll();
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && currentUser) {
-        retryUnsentEntries(false);
-        pollSnapshot(false);
-      }
-    });
-
     window.addEventListener("DOMContentLoaded", async () => {
-      document.getElementById("loginSubmitBtn").addEventListener("click", triggerSignIn);
-      ["loginName", "loginEmail"].forEach(id => {
-        document.getElementById(id).addEventListener("keydown", e => {
-          if (e.key === "Enter") { e.preventDefault(); triggerSignIn(); }
+      // Auth Tabs
+      document.getElementById("authTabSignIn").addEventListener("click", () => {
+        clearAuthError();
+        document.getElementById("authTabSignIn").classList.add("active");
+        document.getElementById("authTabRegister").classList.remove("active");
+        document.getElementById("signInPane").style.display = "block";
+        document.getElementById("registerPane").style.display = "none";
+      });
+      document.getElementById("authTabRegister").addEventListener("click", () => {
+        clearAuthError();
+        document.getElementById("authTabRegister").classList.add("active");
+        document.getElementById("authTabSignIn").classList.remove("active");
+        document.getElementById("registerPane").style.display = "block";
+        document.getElementById("signInPane").style.display = "none";
+        if (!generatedCode) {
+          generatedCode = createRandomPasscode();
+          document.getElementById("genCodeDisplay").textContent = generatedCode;
+        }
+      });
+
+      document.getElementById("genCodeBtn").addEventListener("click", () => {
+        generatedCode = createRandomPasscode();
+        document.getElementById("genCodeDisplay").textContent = generatedCode;
+      });
+      document.getElementById("copyCodeBtn").addEventListener("click", async () => {
+        if (!generatedCode) return;
+        await navigator.clipboard.writeText(generatedCode).catch(() => {});
+        toast("Passcode copied to clipboard.");
+      });
+
+      document.getElementById("signInBtn").addEventListener("click", handleSignIn);
+      document.getElementById("registerBtn").addEventListener("click", handleRegister);
+      document.getElementById("siCode").addEventListener("keydown", e => { if (e.key === "Enter") handleSignIn(); });
+
+      // Navigation & Calendar Controls
+      document.querySelectorAll(".view-toggle button[data-view]").forEach(btn => {
+        btn.addEventListener("click", () => showView(btn.getAttribute("data-view")));
+      });
+      document.querySelectorAll(".mode-switch button[data-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          calMode = btn.getAttribute("data-mode");
+          document.querySelectorAll(".mode-switch button").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderCalendar();
         });
       });
-      document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
-        btn.addEventListener("click", () => showTab(btn.getAttribute("data-tab"), btn));
+
+      document.getElementById("calPrevBtn").addEventListener("click", () => shiftCalendar(-1));
+      document.getElementById("calNextBtn").addEventListener("click", () => shiftCalendar(1));
+      document.getElementById("calTodayBtn").addEventListener("click", () => { anchorDate = new Date(); renderCalendar(); });
+
+      document.getElementById("calSurface").addEventListener("click", e => {
+        const addBtn = e.target.closest("[data-add-iso]");
+        if (addBtn) { openLogModal(addBtn.getAttribute("data-add-iso")); return; }
+        const cell = e.target.closest(".cal-cell[data-iso]");
+        if (cell) openLogModal(cell.getAttribute("data-iso"));
       });
+
+      document.getElementById("quickLogBtn").addEventListener("click", () => openLogModal(todayStr()));
+      document.getElementById("closeModalBtn").addEventListener("click", closeLogModal);
+      document.getElementById("logModal").addEventListener("click", e => { if (e.target.id === "logModal") closeLogModal(); });
+      document.getElementById("fDate").addEventListener("change", e => renderModalDayEntries(normalizeDate(e.target.value)));
       document.getElementById("addEntryBtn").addEventListener("click", handleAddEntry);
+
+      document.getElementById("entrySearch").addEventListener("input", renderAll);
       document.getElementById("refreshSnapBtn").addEventListener("click", () => pollSnapshot(true));
       document.getElementById("signOutBtn").addEventListener("click", signOut);
       document.getElementById("saveCfgBtn").addEventListener("click", saveCfg);
       document.getElementById("retryQueueBtn").addEventListener("click", () => retryUnsentEntries(true));
 
-      document.getElementById("fDate").value = todayStr();
-      await retryUnsentEntries(false);
       await pollSnapshot(false);
+      await retryUnsentEntries(false);
       startAutoPolling();
 
       const saved = JSON.parse(localStorage.getItem(KEYS.USER) || "null");
