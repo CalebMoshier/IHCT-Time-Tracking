@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#000000" />
   <title>TimeSync | IHCT</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --ucf-black: #000000;
@@ -121,15 +122,6 @@
     button.primary:hover { background: var(--ucf-gold-hover); }
     button.black { background: var(--ucf-black); border-color: var(--ucf-black); color: #FFFFFF; }
     button.danger { background: var(--danger-bg); border-color: #F28B82; color: var(--danger-text); }
-    button.link-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      text-decoration: underline;
-      font-size: 0.8rem;
-      padding: 4px 0;
-    }
-    button.link-btn:hover { background: transparent; color: var(--ucf-black); }
     button.sm { padding: 5px 10px; font-size: 0.78rem; }
 
     input, select, textarea {
@@ -146,23 +138,9 @@
     .form-group { margin-bottom: 11px; }
     .muted { color: var(--text-secondary); font-size: 0.82rem; }
 
-    #mainApp {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      min-height: 0;
-      width: 100%;
-    }
-    .view-panel {
-      display: none;
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-    }
-    .view-panel.active {
-      display: flex;
-      flex-direction: column;
-    }
+    #mainApp { flex: 1; display: none; flex-direction: column; min-height: 0; width: 100%; }
+    .view-panel { display: none; flex: 1; min-height: 0; width: 100%; }
+    .view-panel.active { display: flex; flex-direction: column; }
 
     /* Full-Window Calendar */
     #calView { padding: 12px 16px 14px; gap: 10px; overflow: hidden; }
@@ -190,12 +168,7 @@
       font-weight: 800;
     }
 
-    .mode-switch {
-      display: inline-flex;
-      border: 1px solid var(--border-dark);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
+    .mode-switch { display: inline-flex; border: 1px solid var(--border-dark); border-radius: var(--radius); overflow: hidden; }
     .mode-switch button {
       border: none;
       border-right: 1px solid var(--border);
@@ -282,14 +255,7 @@
       color: var(--ucf-black);
     }
 
-    .cal-entries-scroll {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    .cal-entries-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
     .cal-chip {
       font-size: 0.72rem;
       line-height: 1.25;
@@ -345,31 +311,17 @@
     #authGate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
     .auth-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 420px;
       background: #FFFFFF;
       border: 1px solid var(--border);
       border-top: 5px solid var(--ucf-gold);
       border-radius: var(--radius);
       padding: 24px;
     }
-    .auth-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-    .auth-tabs button { flex: 1; }
-    .auth-tabs button.active { background: var(--ucf-black); color: var(--ucf-gold); border-color: var(--ucf-black); }
     .auth-error {
       background: var(--danger-bg);
       color: var(--danger-text);
       border: 1px solid #F28B82;
-      border-radius: var(--radius);
-      padding: 8px 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-      display: none;
-    }
-    .auth-info {
-      background: var(--success-bg);
-      color: var(--success-text);
-      border: 1px solid #81C995;
       border-radius: var(--radius);
       padding: 8px 10px;
       font-size: 0.82rem;
@@ -403,6 +355,7 @@
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: end; }
     .day-existing { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
     .day-existing-item {
       padding: 7px 9px;
@@ -441,84 +394,22 @@
     <span id="snapshotSyncMeta">Syncing data.json...</span>
   </div>
 
-  <!-- AUTH GATE -->
+  <!-- AUTH GATE (4-DIGIT PIN) -->
   <div id="authGate">
     <div class="auth-card">
       <h2 style="margin-bottom:4px;">IHCT TimeSync</h2>
-      <p class="muted" style="margin-bottom:14px;">Sign in with your <strong>@ucf.edu</strong> email and password.</p>
-      <div class="auth-tabs">
-        <button type="button" id="authTabSignIn" class="active">Sign In</button>
-        <button type="button" id="authTabRegister">Create Account</button>
-      </div>
+      <p class="muted" style="margin-bottom:16px;">Sign in with your <strong>@ucf.edu</strong> email and 4-digit PIN.</p>
       <div id="authErrorBox" class="auth-error"></div>
-      <div id="authInfoBox" class="auth-info"></div>
 
-      <!-- SIGN IN -->
-      <div id="signInPane">
-        <div class="form-group">
-          <label for="siEmail">UCF Email (@ucf.edu) *</label>
-          <input type="email" id="siEmail" placeholder="name@ucf.edu" />
-        </div>
-        <div class="form-group">
-          <label for="siCode">Password *</label>
-          <input type="password" id="siCode" placeholder="Enter your password" />
-        </div>
-        <button type="button" id="signInBtn" class="primary" style="width:100%;">Sign In</button>
-        <div style="text-align:right; margin-top:8px;">
-          <button type="button" id="openForgotBtn" class="link-btn">Forgot Password?</button>
-        </div>
+      <div class="form-group">
+        <label for="siEmail">UCF Email (@ucf.edu) *</label>
+        <input type="email" id="siEmail" placeholder="name@ucf.edu" />
       </div>
-
-      <!-- CREATE ACCOUNT -->
-      <div id="registerPane" style="display:none;">
-        <div class="form-group">
-          <label for="regName">Full Name *</label>
-          <input type="text" id="regName" placeholder="Caleb Moshier" />
-        </div>
-        <div class="form-group">
-          <label for="regEmail">UCF Email (@ucf.edu) *</label>
-          <input type="email" id="regEmail" placeholder="name@ucf.edu" />
-        </div>
-        <div class="form-group">
-          <label for="regPassword">Create Password (min 6 characters) *</label>
-          <input type="password" id="regPassword" placeholder="Choose a password" />
-        </div>
-        <div class="form-group">
-          <label for="regPasswordConfirm">Confirm Password *</label>
-          <input type="password" id="regPasswordConfirm" placeholder="Re-enter your password" />
-        </div>
-        <button type="button" id="registerBtn" class="primary" style="width:100%;">Create Account &amp; Sign In</button>
+      <div class="form-group">
+        <label for="siPin">4-Digit PIN *</label>
+        <input type="password" id="siPin" inputmode="numeric" maxlength="4" placeholder="••••" />
       </div>
-
-      <!-- FORGOT PASSWORD -->
-      <div id="forgotPane" style="display:none;">
-        <p class="muted" style="margin-bottom:12px;">Enter your <strong>@ucf.edu</strong> email and we'll send a 6-digit reset code to your UCF inbox.</p>
-        <div class="form-group">
-          <label for="fpEmail">UCF Email (@ucf.edu) *</label>
-          <input type="email" id="fpEmail" placeholder="name@ucf.edu" />
-        </div>
-        <button type="button" id="sendResetBtn" class="black" style="width:100%; margin-bottom:14px;">Email Reset Code</button>
-
-        <div id="fpStep2" style="display:none; border-top:1px solid var(--border); padding-top:12px;">
-          <div class="form-group">
-            <label for="fpCode">6-Digit Reset Code (from email) *</label>
-            <input type="text" id="fpCode" placeholder="123456" maxlength="6" />
-          </div>
-          <div class="form-group">
-            <label for="fpNewPw">New Password (min 6 characters) *</label>
-            <input type="password" id="fpNewPw" placeholder="Choose a new password" />
-          </div>
-          <div class="form-group">
-            <label for="fpNewPwConfirm">Confirm New Password *</label>
-            <input type="password" id="fpNewPwConfirm" placeholder="Re-enter new password" />
-          </div>
-          <button type="button" id="confirmResetBtn" class="primary" style="width:100%;">Reset Password &amp; Sign In</button>
-        </div>
-
-        <div style="text-align:center; margin-top:10px;">
-          <button type="button" id="backToSignInBtn" class="link-btn">&larr; Back to Sign In</button>
-        </div>
-      </div>
+      <button type="button" id="signInBtn" class="primary" style="width:100%;">Sign In</button>
     </div>
   </div>
 
@@ -585,7 +476,10 @@
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
               <h2>All Time Entries</h2>
-              <input type="text" id="entrySearch" placeholder="Filter by tech, ticket, room, or description..." style="max-width:340px;" />
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="entrySearch" placeholder="Filter by tech, ticket, room, or description..." style="width:280px;" />
+                <button type="button" id="exportExcelBtn" class="sm black">Export Excel (.xlsx)</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -611,21 +505,46 @@
     <!-- VIEW 3: ADMIN BACKEND (HIDDEN FROM STANDARD USERS) -->
     <section id="cfgView" class="view-panel admin-only">
       <div class="scroll-view">
-        <div class="inner-wrap" style="max-width:960px;">
+        <div class="inner-wrap" style="max-width:980px;">
+          <!-- User Management -->
           <div class="card gold-top">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
               <div>
                 <h2>User Management</h2>
-                <p class="muted">Promote users to Admin, drop Admins to Standard, or delete accounts from <code>data.json</code>.</p>
+                <p class="muted">Add users, promote to Admin, drop to Standard, or delete accounts in <code>data.json</code>.</p>
               </div>
               <button type="button" id="refreshUsersBtn" class="sm black">Refresh Users</button>
             </div>
+
+            <div class="grid-4" style="margin-bottom:14px; padding:12px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:var(--radius);">
+              <div>
+                <label for="newUName">Full Name</label>
+                <input type="text" id="newUName" placeholder="Jane Doe" />
+              </div>
+              <div>
+                <label for="newUEmail">UCF Email</label>
+                <input type="email" id="newUEmail" placeholder="jane.doe@ucf.edu" />
+              </div>
+              <div>
+                <label for="newUPin">4-Digit PIN</label>
+                <input type="text" id="newUPin" maxlength="4" placeholder="1234" />
+              </div>
+              <div style="display:flex; gap:6px;">
+                <select id="newURole" style="width:auto;">
+                  <option value="staff">Standard</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button type="button" id="addUserBtn" class="primary">Add</button>
+              </div>
+            </div>
+
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Name</th>
                     <th>Email</th>
+                    <th>PIN</th>
                     <th>Role</th>
                     <th>Actions</th>
                   </tr>
@@ -635,19 +554,46 @@
             </div>
           </div>
 
+          <!-- Bulk Excel Importer -->
+          <div class="card gold-top">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+              <div>
+                <h2>Bulk Excel Importer</h2>
+                <p class="muted">Upload <code>AV_TimeSync_ServiceNow_Shared_Tracker.xlsx</code> (or any matching <code>.xlsx</code>/<code>.csv</code>) to bulk-import hours into TimeSync. Duplicates are skipped automatically.</p>
+              </div>
+              <button type="button" id="dlTemplateBtn" class="sm black">Download Blank Template (.xlsx)</button>
+            </div>
+            <div class="form-group">
+              <label for="excelFileInput">Select Excel / CSV File</label>
+              <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" />
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+              <input type="checkbox" id="impPushExcel" style="width:auto;" />
+              <label for="impPushExcel" style="margin:0; font-weight:600; font-size:0.82rem;">
+                Also push imported rows to Power Automate &rarr; Excel <em>(leave unchecked when importing from the shared tracker)</em>
+              </label>
+            </div>
+            <div id="impPreviewBox" class="diag-box"></div>
+            <div style="margin-top:10px;">
+              <button type="button" id="runImportBtn" class="primary" disabled>Import Valid Rows</button>
+            </div>
+          </div>
+
+          <!-- Excel Diagnostics -->
           <div class="card">
             <h2 style="margin-bottom:6px;">Excel &amp; Power Automate Diagnostics</h2>
-            <p class="muted" style="margin-bottom:12px;">Send a live test row through your Cloudflare Worker to Power Automate &rarr; Excel and see the exact response.</p>
+            <p class="muted" style="margin-bottom:12px;">Test your Power Automate webhook or export the full tracker directly to Excel.</p>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" id="testExcelBtn" class="primary">Test Excel Webhook</button>
               <button type="button" id="retryQueueBtn" class="black">Retry Unsent Entries</button>
+              <button type="button" id="adminExportExcelBtn">Export Full Tracker (.xlsx)</button>
             </div>
             <div id="excelDiagBox" class="diag-box"></div>
           </div>
 
+          <!-- Connection Settings -->
           <div class="card">
             <h2 style="margin-bottom:8px;">Connection Settings</h2>
-            <p class="muted" style="margin-bottom:14px;">Pre-configured via <code>DEFAULT_WORKER_URL</code> so all standard users connect automatically.</p>
             <div class="form-group">
               <label for="cfgWorkerUrl">Cloudflare Worker URL</label>
               <input type="url" id="cfgWorkerUrl" placeholder="https://timesync-api.calebjmoshier.workers.dev" />
@@ -732,10 +678,17 @@
   <script>
     const DEFAULT_WORKER_URL = "https://timesync-api.calebjmoshier.workers.dev";
     const ROOT_ADMINS = ["ca213459@ucf.edu"];
+    const FALLBACK_USERS = [
+      { name: "Caleb Moshier", email: "ca213459@ucf.edu", pin: "4829", role: "admin" },
+      { name: "Ryan Retherford", email: "ryan.retherford@ucf.edu", pin: "7315", role: "staff" },
+      { name: "Howard Adlam", email: "howard.adlam@ucf.edu", pin: "2964", role: "staff" },
+      { name: "Eric Agostinelli", email: "eric.agostinelli@ucf.edu", pin: "8502", role: "staff" },
+      { name: "Michael Pugh", email: "michael.pugh@ucf.edu", pin: "6147", role: "staff" }
+    ];
 
     const KEYS = {
-      USER: "timesync_cf_user_v3",
-      USERS_CACHE: "timesync_cf_users_cache_v3",
+      USER: "timesync_cf_user_v4",
+      USERS_CACHE: "timesync_cf_users_cache_v4",
       ENTRIES: "timesync_cf_entries_v1",
       CFG: "timesync_cf_cfg_v1"
     };
@@ -744,6 +697,7 @@
     let pollTimer = null;
     let calMode = "month";
     let anchorDate = new Date();
+    let stagedImportRows = [];
 
     function toLocalISO(dt) {
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
@@ -772,11 +726,6 @@
       el.style.display = "block";
       clearTimeout(el._t);
       el._t = setTimeout(() => { el.style.display = "none"; }, 5000);
-    }
-
-    async function sha256Hex(text) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
     function getCfg() {
@@ -810,23 +759,23 @@
     function getUsersCache() {
       try {
         const arr = JSON.parse(localStorage.getItem(KEYS.USERS_CACHE) || "[]");
-        return Array.isArray(arr) ? arr : [];
-      } catch { return []; }
+        return Array.isArray(arr) && arr.length ? arr : FALLBACK_USERS;
+      } catch { return FALLBACK_USERS; }
     }
 
     function setUsersCache(remoteUsers) {
       const cleaned = (remoteUsers || [])
-        .filter(u => u && u.email && u.passHash)
+        .filter(u => u && u.email && u.pin)
         .map(u => {
           const em = String(u.email).toLowerCase().trim();
           return {
             email: em,
             name: u.name || em,
-            passHash: u.passHash,
-            role: ROOT_ADMINS.includes(em) ? "admin" : (u.role === "admin" ? "admin" : "staff"),
-            createdAt: u.createdAt || ""
+            pin: String(u.pin).trim(),
+            role: ROOT_ADMINS.includes(em) ? "admin" : (u.role === "admin" ? "admin" : "staff")
           };
         });
+      if (!cleaned.length) return getUsersCache();
       localStorage.setItem(KEYS.USERS_CACHE, JSON.stringify(cleaned));
 
       if (currentUser) {
@@ -935,7 +884,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload = await res.json();
         const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
-        if (Array.isArray(payload.users)) setUsersCache(payload.users);
+        if (Array.isArray(payload.users) && payload.users.length) setUsersCache(payload.users);
         const added = crossCorrelate(rows);
         document.getElementById("snapshotSyncMeta").textContent = `Synced ${new Date().toLocaleTimeString()} (every ${cfg.pollMinutes}m)`;
         if (currentUser) renderAll();
@@ -1007,148 +956,31 @@
       }, getCfg().pollMinutes * 60 * 1000);
     }
 
-    // --- AUTHENTICATION & PASSWORD RESET ---
-    function clearAuthMsgs() {
-      document.getElementById("authErrorBox").style.display = "none";
-      document.getElementById("authInfoBox").style.display = "none";
-    }
+    // --- 4-DIGIT PIN SIGN IN ---
     function showAuthError(msg) {
-      clearAuthMsgs();
       const b = document.getElementById("authErrorBox");
       b.textContent = msg;
       b.style.display = "block";
     }
-    function showAuthInfo(msg) {
-      clearAuthMsgs();
-      const b = document.getElementById("authInfoBox");
-      b.textContent = msg;
-      b.style.display = "block";
-    }
-
-    function switchAuthPane(pane) {
-      clearAuthMsgs();
-      document.getElementById("signInPane").style.display = pane === "signin" ? "block" : "none";
-      document.getElementById("registerPane").style.display = pane === "register" ? "block" : "none";
-      document.getElementById("forgotPane").style.display = pane === "forgot" ? "block" : "none";
-      document.getElementById("authTabSignIn").classList.toggle("active", pane === "signin");
-      document.getElementById("authTabRegister").classList.toggle("active", pane === "register");
-    }
-
-    async function handleRegister() {
-      clearAuthMsgs();
-      const name = document.getElementById("regName").value.trim();
-      const email = document.getElementById("regEmail").value.trim().toLowerCase();
-      const password = document.getElementById("regPassword").value;
-      const confirmPw = document.getElementById("regPasswordConfirm").value;
-
-      if (!name) return showAuthError("Please enter your full name.");
-      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
-      if (password.length < 6) return showAuthError("Password must be at least 6 characters.");
-      if (password !== confirmPw) return showAuthError("Passwords do not match.");
-
-      const passHash = await sha256Hex(`${email}:${password}`);
-      try {
-        const res = await callWorker({ action: "register_user", name, email, passHash });
-        if (!res.ok) return showAuthError(res.error || "Could not create account.");
-      } catch {
-        return showAuthError("Network error contacting Cloudflare Worker.");
-      }
-
-      const role = ROOT_ADMINS.includes(email) ? "admin" : "staff";
-      const existing = getUsersCache();
-      existing.push({ email, name, passHash, role, createdAt: new Date().toISOString() });
-      setUsersCache(existing);
-
-      currentUser = { name, email, role, passHash };
-      localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
-      bootApp();
-      toast("Account created and saved to data.json!");
-    }
 
     async function handleSignIn() {
-      clearAuthMsgs();
+      document.getElementById("authErrorBox").style.display = "none";
       const email = document.getElementById("siEmail").value.trim().toLowerCase();
-      const password = document.getElementById("siCode").value;
+      const pin = document.getElementById("siPin").value.trim();
+
       if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
-      if (!password) return showAuthError("Please enter your password.");
+      if (!/^\d{4}$/.test(pin)) return showAuthError("Please enter your 4-digit PIN.");
 
       await pollSnapshot(false);
       const users = getUsersCache();
       const found = users.find(u => u.email === email);
-      if (!found) return showAuthError("Account not found. Switch to 'Create Account' to register.");
-
-      const passHash = await sha256Hex(`${email}:${password}`);
-      if (passHash !== found.passHash) return showAuthError("Incorrect password.");
+      if (!found) return showAuthError("Account not found. Contact your TimeSync Admin to be added.");
+      if (String(found.pin).trim() !== pin) return showAuthError("Incorrect 4-digit PIN.");
 
       const role = ROOT_ADMINS.includes(email) ? "admin" : (found.role === "admin" ? "admin" : "staff");
-      currentUser = { name: found.name, email, role, passHash };
+      currentUser = { name: found.name, email, role, pin };
       localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
       bootApp();
-    }
-
-    async function handleSendResetCode() {
-      clearAuthMsgs();
-      const email = document.getElementById("fpEmail").value.trim().toLowerCase();
-      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
-
-      const btn = document.getElementById("sendResetBtn");
-      btn.disabled = true;
-      btn.textContent = "Sending Reset Code...";
-      try {
-        const res = await callWorker({ action: "request_password_reset", email });
-        if (!res.ok) return showAuthError(res.error || "Could not send reset email.");
-        document.getElementById("fpStep2").style.display = "block";
-        showAuthInfo(`Reset code emailed to ${email}! Check your UCF inbox (expires in 15 minutes).`);
-      } catch {
-        showAuthError("Network error contacting Cloudflare Worker.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Resend Reset Code";
-      }
-    }
-
-    async function handleConfirmReset() {
-      clearAuthMsgs();
-      const email = document.getElementById("fpEmail").value.trim().toLowerCase();
-      const code = document.getElementById("fpCode").value.trim();
-      const newPw = document.getElementById("fpNewPw").value;
-      const confirmPw = document.getElementById("fpNewPwConfirm").value;
-
-      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter your @ucf.edu email.");
-      if (!/^\d{6}$/.test(code)) return showAuthError("Please enter the 6-digit code from your email.");
-      if (newPw.length < 6) return showAuthError("New password must be at least 6 characters.");
-      if (newPw !== confirmPw) return showAuthError("New passwords do not match.");
-
-      const newPassHash = await sha256Hex(`${email}:${newPw}`);
-      const btn = document.getElementById("confirmResetBtn");
-      btn.disabled = true;
-      btn.textContent = "Updating Password...";
-      try {
-        const res = await callWorker({ action: "confirm_password_reset", email, code, newPassHash });
-        if (!res.ok) return showAuthError(res.error || "Could not reset password.");
-
-        const role = ROOT_ADMINS.includes(email) ? "admin" : (res.role === "admin" ? "admin" : "staff");
-        const users = getUsersCache();
-        const idx = users.findIndex(u => u.email === email);
-        if (idx >= 0) users[idx].passHash = newPassHash;
-        else users.push({ email, name: res.name || email, passHash: newPassHash, role });
-        setUsersCache(users);
-
-        document.getElementById("fpCode").value = "";
-        document.getElementById("fpNewPw").value = "";
-        document.getElementById("fpNewPwConfirm").value = "";
-        document.getElementById("fpStep2").style.display = "none";
-
-        currentUser = { name: res.name || email, email, role, passHash: newPassHash };
-        localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
-        bootApp();
-        toast("Password updated and signed in!");
-      } catch {
-        showAuthError("Network error contacting Cloudflare Worker.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Reset Password & Sign In";
-      }
     }
 
     function signOut() {
@@ -1156,7 +988,7 @@
       currentUser = null;
       document.getElementById("mainApp").style.display = "none";
       document.getElementById("authGate").style.display = "flex";
-      switchAuthPane("signin");
+      document.getElementById("siPin").value = "";
     }
 
     // --- ADMIN BACKEND ACTIONS ---
@@ -1171,6 +1003,7 @@
           <tr>
             <td><strong>${esc(u.name)}</strong></td>
             <td>${esc(u.email)}</td>
+            <td><code>${esc(u.pin)}</code></td>
             <td><span class="pill ${isAdm ? "admin" : "staff"}">${isRoot ? "ROOT ADMIN" : (isAdm ? "ADMIN" : "STANDARD")}</span></td>
             <td style="display:flex; gap:6px; flex-wrap:wrap;">
               ${isRoot
@@ -1185,16 +1018,40 @@
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="4" class="muted">No registered users in data.json yet.</td></tr>`;
+      }).join("") || `<tr><td colspan="5" class="muted">No users found.</td></tr>`;
+    }
+
+    async function handleAddUser() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const name = document.getElementById("newUName").value.trim();
+      const email = document.getElementById("newUEmail").value.trim().toLowerCase();
+      const pin = document.getElementById("newUPin").value.trim();
+      const role = document.getElementById("newURole").value;
+      if (!name || !/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email) || !/^\d{4}$/.test(pin)) {
+        return toast("Enter full name, valid @ucf.edu email, and a 4-digit PIN.");
+      }
+
+      const res = await callWorker({
+        action: "admin_add_user",
+        adminEmail: currentUser.email,
+        adminPin: currentUser.pin,
+        name, email, pin, role
+      });
+      if (!res.ok) return toast(`Add user failed: ${res.error || "Error"}`);
+      if (Array.isArray(res.users)) setUsersCache(res.users);
+      document.getElementById("newUName").value = "";
+      document.getElementById("newUEmail").value = "";
+      document.getElementById("newUPin").value = "";
+      renderAdminUsers();
+      toast(`Added ${name} (${email}).`);
     }
 
     async function handleRoleChange(targetEmail, newRole) {
       if (!currentUser || currentUser.role !== "admin") return;
-      toast(`Updating role for ${targetEmail}...`);
       const res = await callWorker({
         action: "admin_update_role",
         adminEmail: currentUser.email,
-        adminPassHash: currentUser.passHash,
+        adminPin: currentUser.pin,
         targetEmail,
         newRole
       });
@@ -1206,12 +1063,11 @@
 
     async function handleDeleteUser(targetEmail) {
       if (!currentUser || currentUser.role !== "admin") return;
-      if (!confirm(`Delete user ${targetEmail}? They will no longer be able to sign in.`)) return;
-      toast(`Deleting ${targetEmail}...`);
+      if (!confirm(`Delete user ${targetEmail}?`)) return;
       const res = await callWorker({
         action: "admin_delete_user",
         adminEmail: currentUser.email,
-        adminPassHash: currentUser.passHash,
+        adminPin: currentUser.pin,
         targetEmail
       });
       if (!res.ok) return toast(`Delete failed: ${res.error || "Error"}`);
@@ -1228,14 +1084,153 @@
       const res = await callWorker({
         action: "test_excel",
         adminEmail: currentUser.email,
-        adminPassHash: currentUser.passHash
+        adminPin: currentUser.pin
       });
       if (res.ok) {
         box.className = "diag-box ok";
-        box.textContent = `SUCCESS (HTTP ${res.status}): Power Automate accepted the test row. Check Table1 in AV_TimeSync_ServiceNow_Shared_Tracker.xlsx (and your flow's Run History in make.powerautomate.com).`;
+        box.textContent = `SUCCESS (HTTP ${res.status}): Power Automate accepted the test row.`;
       } else {
         box.className = "diag-box err";
-        box.textContent = `FAILED (HTTP ${res.status || "N/A"}): ${res.error || "Unknown error"}\nCheck TEAMS_WEBHOOK_URL in Cloudflare Secrets and confirm 'Who can trigger the flow' is set to Anyone.`;
+        box.textContent = `FAILED (HTTP ${res.status || "N/A"}): ${res.error || "Unknown error"}`;
+      }
+    }
+
+    // --- BULK EXCEL IMPORTER & EXPORTER ---
+    function exportTrackerExcel() {
+      const entries = getEntries();
+      const rows = entries.map(e => ({
+        EntryID: e.id,
+        WorkDate: e.date,
+        Technician: e.techName,
+        Email: e.techEmail,
+        ServiceNowUser: e.snUser,
+        TaskTicket: e.task,
+        RoomBuilding: e.room,
+        AVWorkCategory: e.category,
+        HoursWorked: Number(e.hours),
+        Notes: e.notes,
+        ServiceNowStatus: e.status,
+        Description: e.description
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Time Entries");
+      XLSX.writeFile(wb, `AV_TimeSync_Export_${todayStr()}.xlsx`);
+      toast(`Exported ${rows.length} entries to Excel.`);
+    }
+
+    function downloadBlankTemplate() {
+      const headers = [[
+        "EntryID", "WorkDate", "Technician", "Email", "ServiceNowUser",
+        "TaskTicket", "RoomBuilding", "AVWorkCategory", "HoursWorked",
+        "Notes", "ServiceNowStatus", "Description"
+      ]];
+      const sample = [[
+        "", todayStr(), currentUser?.name || "Caleb Moshier", currentUser?.email || "ca213459@ucf.edu",
+        (currentUser?.email || "ca213459@ucf.edu").split("@")[0], "INC0010422", "COM-207",
+        "Classroom Support / Break-Fix", 1.5, "Replaced HDMI cable", "Pending", "IHCT: Room check"
+      ]];
+      const ws = XLSX.utils.aoa_to_sheet([...headers, ...sample]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Time Entries");
+      XLSX.writeFile(wb, "TimeSync_Bulk_Import_Template.xlsx");
+    }
+
+    async function handleExcelFileSelect(e) {
+      const file = e.target.files?.[0];
+      const box = document.getElementById("impPreviewBox");
+      const btn = document.getElementById("runImportBtn");
+      stagedImportRows = [];
+      btn.disabled = true;
+      if (!file) { box.style.display = "none"; return; }
+
+      try {
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { type: "array" });
+        const sheetName = wb.SheetNames.includes("Time Entries") ? "Time Entries" : wb.SheetNames[0];
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+
+        let invalidCount = 0;
+        const parsed = [];
+        rawRows.forEach((raw, idx) => {
+          const getCol = (...names) => {
+            for (const k of Object.keys(raw)) {
+              if (names.includes(k.trim().toLowerCase())) return raw[k];
+            }
+            return "";
+          };
+          const email = String(getCol("email", "techemail")).trim().toLowerCase();
+          const hours = Number(getCol("hoursworked", "hours"));
+          const workDate = normalizeDate(getCol("workdate", "date"));
+          if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email) || !Number.isFinite(hours) || hours <= 0) {
+            invalidCount++;
+            return;
+          }
+          parsed.push({
+            EntryID: String(getCol("entryid", "id") || `imp_${Date.now()}_${idx}`).trim(),
+            WorkDate: workDate,
+            Technician: String(getCol("technician", "techname") || email.split("@")[0]).trim(),
+            Email: email,
+            ServiceNowUser: String(getCol("servicenowuser", "snuser") || email.split("@")[0]).trim(),
+            TaskTicket: String(getCol("taskticket", "task", "ticket") || "New").trim(),
+            RoomBuilding: String(getCol("roombuilding", "room") || "").trim(),
+            AVWorkCategory: String(getCol("avworkcategory", "category") || "Classroom Support / Break-Fix").trim(),
+            HoursWorked: +hours.toFixed(2),
+            Notes: String(getCol("notes") || "").trim(),
+            ServiceNowStatus: String(getCol("servicenowstatus", "status") || "Pending").trim(),
+            Description: String(getCol("description") || "").trim()
+          });
+        });
+
+        stagedImportRows = parsed;
+        if (parsed.length > 0) {
+          box.className = "diag-box ok";
+          box.textContent = `Sheet "${sheetName}" parsed: ${parsed.length} valid row(s) ready${invalidCount ? ` (${invalidCount} skipped)` : ""}.`;
+          btn.disabled = false;
+        } else {
+          box.className = "diag-box err";
+          box.textContent = `No valid rows found in "${sheetName}". Confirm Email (@ucf.edu) and HoursWorked (> 0) columns exist.`;
+        }
+      } catch (err) {
+        box.className = "diag-box err";
+        box.textContent = `Could not read file: ${err.message || err}`;
+      }
+    }
+
+    async function handleRunBulkImport() {
+      if (!currentUser || currentUser.role !== "admin" || !stagedImportRows.length) return;
+      const btn = document.getElementById("runImportBtn");
+      const box = document.getElementById("impPreviewBox");
+      const pushToExcel = document.getElementById("impPushExcel").checked;
+
+      btn.disabled = true;
+      btn.textContent = `Importing ${stagedImportRows.length} rows...`;
+      try {
+        const res = await callWorker({
+          action: "admin_bulk_import",
+          adminEmail: currentUser.email,
+          adminPin: currentUser.pin,
+          pushToExcel,
+          rows: stagedImportRows
+        });
+        if (!res.ok) {
+          box.className = "diag-box err";
+          box.textContent = `Import failed: ${res.error || "Unknown error"}`;
+          btn.disabled = false;
+        } else {
+          box.className = "diag-box ok";
+          box.textContent = `Import complete! Added ${res.added} row(s), skipped ${res.skipped} duplicate/invalid row(s)${pushToExcel ? `, sent ${res.excelSent} to Excel` : ""}.`;
+          stagedImportRows = [];
+          document.getElementById("excelFileInput").value = "";
+          await pollSnapshot(false);
+          toast(`Imported ${res.added} entries!`);
+        }
+      } catch (err) {
+        box.className = "diag-box err";
+        box.textContent = `Network error: ${err.message || err}`;
+        btn.disabled = false;
+      } finally {
+        btn.textContent = "Import Valid Rows";
       }
     }
 
@@ -1429,15 +1424,9 @@
       renderAll();
       renderModalDayEntries(dateVal);
 
-      if (res.excelOk && res.githubOk) {
-        toast("Synced to both Excel &amp; data.json!");
-      } else if (res.githubOk && !res.excelOk) {
-        toast(`Saved to data.json, but Excel webhook failed (HTTP ${res.excelStatus || "?"}). Run 'Test Excel Webhook' in Admin Backend.`);
-      } else if (res.excelOk && !res.githubOk) {
-        toast("Sent to Excel, but GitHub data.json update failed.");
-      } else {
-        toast("Saved locally (queued for retry).");
-      }
+      if (res.excelOk && res.githubOk) toast("Synced to both Excel &amp; data.json!");
+      else if (res.githubOk) toast("Saved to data.json!");
+      else toast("Saved locally (queued for retry).");
     }
 
     function renderAll() {
@@ -1508,23 +1497,8 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      document.getElementById("authTabSignIn").addEventListener("click", () => switchAuthPane("signin"));
-      document.getElementById("authTabRegister").addEventListener("click", () => switchAuthPane("register"));
-      document.getElementById("openForgotBtn").addEventListener("click", () => {
-        document.getElementById("fpEmail").value = document.getElementById("siEmail").value.trim();
-        document.getElementById("fpStep2").style.display = "none";
-        switchAuthPane("forgot");
-      });
-      document.getElementById("backToSignInBtn").addEventListener("click", () => switchAuthPane("signin"));
-
       document.getElementById("signInBtn").addEventListener("click", handleSignIn);
-      document.getElementById("registerBtn").addEventListener("click", handleRegister);
-      document.getElementById("sendResetBtn").addEventListener("click", handleSendResetCode);
-      document.getElementById("confirmResetBtn").addEventListener("click", handleConfirmReset);
-
-      document.getElementById("siCode").addEventListener("keydown", e => { if (e.key === "Enter") handleSignIn(); });
-      document.getElementById("regPasswordConfirm").addEventListener("keydown", e => { if (e.key === "Enter") handleRegister(); });
-      document.getElementById("fpNewPwConfirm").addEventListener("keydown", e => { if (e.key === "Enter") handleConfirmReset(); });
+      document.getElementById("siPin").addEventListener("keydown", e => { if (e.key === "Enter") handleSignIn(); });
 
       document.querySelectorAll(".view-toggle button[data-view]").forEach(btn => {
         btn.addEventListener("click", () => showView(btn.getAttribute("data-view")));
@@ -1559,6 +1533,7 @@
         if (delBtn) handleDeleteUser(delBtn.getAttribute("data-del-email"));
       });
 
+      document.getElementById("addUserBtn").addEventListener("click", handleAddUser);
       document.getElementById("quickLogBtn").addEventListener("click", () => openLogModal(todayStr()));
       document.getElementById("closeModalBtn").addEventListener("click", closeLogModal);
       document.getElementById("logModal").addEventListener("click", e => { if (e.target.id === "logModal") closeLogModal(); });
@@ -1566,6 +1541,12 @@
       document.getElementById("addEntryBtn").addEventListener("click", handleAddEntry);
 
       document.getElementById("entrySearch").addEventListener("input", renderAll);
+      document.getElementById("exportExcelBtn").addEventListener("click", exportTrackerExcel);
+      document.getElementById("adminExportExcelBtn").addEventListener("click", exportTrackerExcel);
+      document.getElementById("dlTemplateBtn").addEventListener("click", downloadBlankTemplate);
+      document.getElementById("excelFileInput").addEventListener("change", handleExcelFileSelect);
+      document.getElementById("runImportBtn").addEventListener("click", handleRunBulkImport);
+
       document.getElementById("refreshSnapBtn").addEventListener("click", () => pollSnapshot(true));
       document.getElementById("refreshUsersBtn").addEventListener("click", () => pollSnapshot(true));
       document.getElementById("signOutBtn").addEventListener("click", signOut);
@@ -1578,7 +1559,7 @@
       startAutoPolling();
 
       const saved = JSON.parse(localStorage.getItem(KEYS.USER) || "null");
-      if (saved && saved.email && saved.passHash) {
+      if (saved && saved.email && saved.pin) {
         currentUser = saved;
         bootApp();
       }
