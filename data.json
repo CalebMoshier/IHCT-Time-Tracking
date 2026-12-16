@@ -1,11 +1,13 @@
 {
-  "updatedAt": "2026-12-16T17:24:15.442Z",
+  "updatedAt": "2026-12-16T19:35:31.859Z",
   "users": [
     {
       "email": "ca213459@ucf.edu",
       "name": "Caleb Moshier",
       "passHash": "3e931271eb071752636a0fa10e411dcaed1884e47737045e857ee0753fecf515",
-      "createdAt": "2026-12-16T17:23:01.356Z"
+      "createdAt": "2026-12-16T17:23:01.356Z",
+      "resetHash": "d076c87c0d8f575aba196ca7e964dfb5e37f770ee92d80433a4a2505e2a63f20",
+      "resetExpires": 1797450631859
     }
   ],
   "entries": [
