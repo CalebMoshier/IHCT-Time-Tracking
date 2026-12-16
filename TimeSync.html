@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <title>TimeSync | IHCT</title>
+  <style>
+    :root {
+      --ucf-black: #000000;
+      --ucf-gold: #FFC904;
+      --ucf-gold-hover: #E5B400;
+      --ucf-metallic: #BA9B37;
+      --bg-page: #F4F5F7;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8F9FA;
+      --border: #D6D9DE;
+      --border-dark: #AEB4BE;
+      --text-primary: #111111;
+      --text-secondary: #4A4F55;
+      --success-bg: #E6F4EA;
+      --success-text: #137333;
+      --warn-bg: #FEF7E0;
+      --warn-text: #8A5300;
+      --danger-bg: #FCE8E6;
+      --danger-text: #C5221F;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar & Header */
+    .ucf-utility-bar {
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      padding: 6px 24px;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ucf-tag {
+      color: var(--ucf-gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ucf-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--ucf-gold);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    header.site-header {
+      background: #141414;
+      color: #FFFFFF;
+      border-bottom: 4px solid var(--ucf-gold);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+
+    .brand .sub {
+      font-size: 0.85rem;
+      color: var(--ucf-gold);
+      font-weight: 500;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Badges & Pills */
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #262626;
+      border: 1px solid #444444;
+      color: #E5E7EB;
+    }
+
+    .badge.gold { background: var(--ucf-gold); color: var(--ucf-black); border-color: var(--ucf-gold); }
+    .badge.staff { background: #FFFFFF; color: var(--ucf-black); border-color: #FFFFFF; }
+    .badge.ok { background: #143622; color: #86EFAC; border-color: #22C55E; }
+    .badge.warn { background: #3B2B08; color: #FDE047; border-color: #EAB308; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .pill.synced { background: var(--success-bg); color: var(--success-text); }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-text); }
+
+    /* Layout & Controls */
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 24px;
+      flex: 1;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border-dark);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    button:hover { background: #EAECEF; border-color: var(--ucf-black); }
+    button.primary { background: var(--ucf-gold); border-color: var(--ucf-gold); color: var(--ucf-black); }
+    button.primary:hover { background: var(--ucf-gold-hover); }
+    button.black { background: var(--ucf-black); border-color: var(--ucf-black); color: #FFFFFF; }
+    button.danger { background: var(--danger-bg); border-color: #F28B82; color: var(--danger-text); }
+    button.sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    input, select {
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid var(--border-dark);
+      color: var(--text-primary);
+      padding: 9px 11px;
+      border-radius: var(--radius);
+      font-size: 0.92rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--ucf-black);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      min-width: 0;
+    }
+
+    .card.gold-top { border-top-color: var(--ucf-gold); }
+    .card h2 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
+
+    .grid-2-tight {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .muted { color: var(--text-secondary); font-size: 0.84rem; }
+
+    /* KPIs */
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi .label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .kpi .val { font-size: 1.65rem; font-weight: 800; margin-top: 2px; }
+
+    /* Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 10px 18px;
+      border-radius: 6px 6px 0 0;
+      margin-bottom: -2px;
+    }
+
+    .tab-btn.active {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      border-color: var(--ucf-black);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Calendar (Locked Grid & Ellipsis Truncation) */
+    .cal-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .cal-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      width: 100%;
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+    }
+
+    .cal-dow {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 7px 4px;
+      border-right: 1px solid #333333;
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cal-cell {
+      height: 92px;
+      min-width: 0;
+      background: #FFFFFF;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .cal-cell.empty { background: var(--bg-subtle); cursor: default; }
+    .cal-cell.selected { outline: 2px solid var(--ucf-black); outline-offset: -2px; background: #FFFBEB; }
+
+    .cal-day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      min-width: 0;
+    }
+
+    .cal-hrs-badge {
+      background: var(--ucf-black);
+      color: var(--ucf-gold);
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cal-ticket-chip {
+      font-size: 0.69rem;
+      line-height: 1.25;
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--ucf-metallic);
+      padding: 2px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+      min-width: 0;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: #FFFFFF; background: var(--ucf-black); font-size: 0.78rem; }
+
+    /* Auth & Toast */
+    #authGate {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 16px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--ucf-gold);
+      border-radius: var(--radius);
+      padding: 26px;
+    }
+
+    .auth-error {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid #F28B82;
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    #toastBanner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 420px;
+      background: var(--ucf-black);
+      color: #FFFFFF;
+      border-left: 6px solid var(--ucf-gold);
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      display: none;
+      z-index: 200;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="ucf-utility-bar">
+    <span class="ucf-tag"><span class="ucf-dot"></span> University of Central Florida &bull; TimeSync</span>
+    <span id="snapshotSyncMeta">Snapshot: Checking data.json...</span>
+  </div>
+
+  <!-- Sign-In Panel (Formless to prevent sandbox form-submit blocks) -->
+  <div id="authGate">
+    <div class="auth-card">
+      <h2 style="margin-bottom:6px;">TimeSync Sign In</h2>
+      <p class="muted" style="margin-bottom:14px;">
+        Sign in with your <strong>@ucf.edu</strong> account to log and cross-correlate time entries.
+      </p>
+      <div id="authErrorBox" class="auth-error"></div>
+      <div class="form-group">
+        <label for="loginName">Full Name *</label>
+        <input type="text" id="loginName" placeholder="Caleb Moshier" />
+      </div>
+      <div class="form-group">
+        <label for="loginEmail">UCF Email (@ucf.edu) *</label>
+        <input type="email" id="loginEmail" placeholder="ca213459@ucf.edu" />
+      </div>
+      <button type="button" id="loginSubmitBtn" class="primary" style="width:100%;">Sign In</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div id="mainApp" style="display:none;">
+    <header class="site-header">
+      <div class="brand">
+        <h1>TimeSync</h1>
+        <span class="sub">SharePoint &amp; ServiceNow Tracker Sync</span>
+      </div>
+      <div class="header-actions">
+        <span id="roleBadge" class="badge staff">STAFF</span>
+        <span id="userBadge" class="badge">User</span>
+        <span id="storageBadge" class="badge ok">Storage: Ready</span>
+        <span id="webhookBadge" class="badge warn">Tracker Flow: Local Queue</span>
+        <button type="button" id="refreshSnapBtn" class="sm primary">Refresh data.json</button>
+        <button type="button" id="pickSnapBtn" class="sm">Pick data.json</button>
+        <button type="button" id="exportSnapBtn" class="sm black">Export data.json</button>
+        <button type="button" id="signOutBtn" class="sm danger">Sign Out</button>
+      </div>
+    </header>
+
+    <input type="file" id="jsonPickInput" accept=".json,application/json" style="display:none;" />
+
+    <main class="container">
+      <div class="grid-3" style="margin-bottom:18px;">
+        <div class="kpi">
+          <div class="label">Total Hours</div>
+          <div class="val" id="kpiHours">0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Cross-Correlated w/ data.json</div>
+          <div class="val" id="kpiCorrelated">0 / 0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Local-Only Queue</div>
+          <div class="val" id="kpiQueued">0</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="TimeSync Sections">
+        <button type="button" class="tab-btn active" data-tab="logTab">Log Time</button>
+        <button type="button" class="tab-btn" data-tab="calTab">Calendar</button>
+        <button type="button" class="tab-btn" data-tab="allTab">All Entries &amp; Correlation</button>
+        <button type="button" class="tab-btn admin-only" data-tab="cfgTab">Settings (Admin)</button>
+      </nav>
+
+      <!-- Log Time Tab -->
+      <div id="logTab" class="tab-panel active">
+        <div class="card gold-top">
+          <h2>Log Time Entry</h2>
+          <p class="muted" style="margin-bottom:12px;">
+            Sends rows to your shared tracker flow and cross-correlates against <code>data.json</code>.
+          </p>
+          <div class="grid-2-tight">
+            <div class="form-group">
+              <label for="fDate">Work Date *</label>
+              <input type="date" id="fDate" />
+            </div>
+            <div class="form-group">
+              <label for="fTicket">Ticket / Task # *</label>
+              <input type="text" id="fTicket" placeholder="INC0010422 or New" />
+            </div>
+            <div class="form-group">
+              <label for="fRoom">Room / Building</label>
+              <input type="text" id="fRoom" placeholder="COM-207" />
+            </div>
+            <div class="form-group">
+              <label for="fCategory">AV Work Category *</label>
+              <select id="fCategory">
+                <option>Classroom Support / Break-Fix</option>
+                <option>AV System Integration &amp; Install</option>
+                <option>Preventive Maintenance &amp; Room Checks</option>
+                <option>DSP / Control System Programming</option>
+                <option>Equipment Repair &amp; RMA</option>
+                <option>Live Event &amp; Lecture Capture Support</option>
+                <option>System Design &amp; Site Surveys</option>
+                <option>Inventory &amp; Asset Management</option>
+                <option>Documentation, Training &amp; Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fHours">Hours Worked *</label>
+              <input type="number" id="fHours" step="0.05" min="0.05" value="1.00" />
+            </div>
+            <div class="form-group">
+              <label for="fDesc">Description</label>
+              <input type="text" id="fDesc" placeholder="IHCT: Room check or project title" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fNotes">Notes</label>
+            <input type="text" id="fNotes" placeholder="Work details..." />
+          </div>
+          <button type="button" id="addEntryBtn" class="primary">Save &amp; Send to Shared Tracker</button>
+        </div>
+      </div>
+
+      <!-- Calendar Tab -->
+      <div id="calTab" class="tab-panel">
+        <div class="cal-layout">
+          <div class="card gold-top">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+              <strong id="calTitle">Month</strong>
+              <div style="display:flex; gap:6px;">
+                <button type="button" id="calPrevBtn" class="sm">&larr; Prev</button>
+                <button type="button" id="calTodayBtn" class="sm black">Today</button>
+                <button type="button" id="calNextBtn" class="sm">Next &rarr;</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <div class="card">
+            <h2 id="calDayTitle">Selected Day</h2>
+            <div id="calDayList" class="muted">Select a day on the calendar.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Entries Tab -->
+      <div id="allTab" class="tab-panel">
+        <div class="card">
+          <h2>Entries &amp; data.json Cross-Correlation</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Technician</th>
+                  <th>Ticket</th>
+                  <th>Description</th>
+                  <th>Room</th>
+                  <th>Hours</th>
+                  <th>Correlation</th>
+                  <th>ServiceNow</th>
+                </tr>
+              </thead>
+              <tbody id="entriesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Settings Tab -->
+      <div id="cfgTab" class="tab-panel admin-only">
+        <div class="card gold-top">
+          <h2>Shared Tracker &amp; Snapshot Settings (No EmailJS)</h2>
+          <div class="form-group">
+            <label for="cfgWebhookUrl">Power Automate HTTP POST URL (Writes to AV_TimeSync_ServiceNow_Shared_Tracker.xlsx)</label>
+            <input type="url" id="cfgWebhookUrl" placeholder="https://prod-xx.westus.logic.azure.com/..." />
+          </div>
+          <div class="form-group">
+            <label for="cfgSnapshotUrl">data.json URL (Default: ./data.json)</label>
+            <input type="text" id="cfgSnapshotUrl" value="./data.json" />
+          </div>
+          <button type="button" id="saveCfgBtn" class="primary">Save Settings</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toastBanner"></div>
+
+  <script>
+    // Sandbox-safe storage adapter
+    const safeStore = (() => {
+      const mem = new Map();
+      let hasLocal = false;
+      try {
+        const probe = "__ts_probe__";
+        window.localStorage.setItem(probe, "1");
+        window.localStorage.removeItem(probe);
+        hasLocal = true;
+      } catch (e) {
+        hasLocal = false;
+      }
+
+      return {
+        isPersistent: hasLocal,
+        get(key) {
+          if (hasLocal) {
+            try { return window.localStorage.getItem(key); } catch (e) {}
+          }
+          return mem.has(key) ? mem.get(key) : null;
+        },
+        set(key, val) {
+          mem.set(key, String(val));
+          if (hasLocal) {
+            try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+          }
+        },
+        remove(key) {
+          mem.delete(key);
+          if (hasLocal) {
+            try { window.localStorage.removeItem(key); } catch (e) {}
+          }
+        }
+      };
+    })();
+
+    const ADMIN_EMAILS = ["ca213459@ucf.edu"];
+    const STORAGE_KEYS = {
+      USER: "timesync_sp_user_v1",
+      ENTRIES: "timesync_sp_entries_v1",
+      SNAPSHOT_IDS: "timesync_sp_snap_ids_v1",
+      CFG: "timesync_sp_cfg_v1"
+    };
+
+    let currentUser = null;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedDay = todayStr();
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function normalizeDate(val) {
+      if (!val) return todayStr();
+      if (typeof val === "number") {
+        const dt = new Date(Math.floor(val - 25569) * 86400000);
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const dt = new Date(s);
+      return !isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : todayStr();
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toastBanner");
+      el.innerHTML = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 4500);
+    }
+
+    // Config & Storage Helpers
+    function getCfg() {
+      try {
+        const c = JSON.parse(safeStore.get(STORAGE_KEYS.CFG) || "{}");
+        return {
+          webhookUrl: c.webhookUrl || "",
+          snapshotUrl: c.snapshotUrl || "./data.json"
+        };
+      } catch {
+        return { webhookUrl: "", snapshotUrl: "./data.json" };
+      }
+    }
+
+    function saveCfg() {
+      const c = {
+        webhookUrl: document.getElementById("cfgWebhookUrl").value.trim(),
+        snapshotUrl: document.getElementById("cfgSnapshotUrl").value.trim() || "./data.json"
+      };
+      safeStore.set(STORAGE_KEYS.CFG, JSON.stringify(c));
+      updateWebhookBadge();
+      toast("Settings saved.");
+    }
+
+    function updateWebhookBadge() {
+      const b = document.getElementById("webhookBadge");
+      const hasUrl = Boolean(getCfg().webhookUrl);
+      b.textContent = hasUrl ? "Tracker Flow: Connected" : "Tracker Flow: Local Queue";
+      b.className = hasUrl ? "badge ok" : "badge warn";
+    }
+
+    function getEntries() {
+      try {
+        const arr = JSON.parse(safeStore.get(STORAGE_KEYS.ENTRIES) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveEntries(arr) {
+      arr.sort((a, b) =>
+        String(b.date).localeCompare(String(a.date)) ||
+        String(b.id).localeCompare(String(a.id))
+      );
+      safeStore.set(STORAGE_KEYS.ENTRIES, JSON.stringify(arr));
+    }
+
+    function getSnapshotSet() {
+      try {
+        return new Set(JSON.parse(safeStore.get(STORAGE_KEYS.SNAPSHOT_IDS) || "[]"));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveSnapshotSet(setObj) {
+      safeStore.set(STORAGE_KEYS.SNAPSHOT_IDS, JSON.stringify([...setObj]));
+    }
+
+    function entryKey(e) {
+      return `${normalizeDate(e.date)}|${String(e.task || "").toLowerCase().trim()}|${String(e.techEmail || "").toLowerCase().trim()}|${Number(e.hours || 0).toFixed(2)}`;
+    }
+
+    // Cross-Correlation with data.json
+    function crossCorrelateRows(rows) {
+      const entries = getEntries();
+      const snapSet = getSnapshotSet();
+      const byId = new Map(entries.map(e => [String(e.id), e]));
+      const byKey = new Map(entries.map(e => [entryKey(e), e]));
+      let added = 0;
+
+      rows.forEach((raw, i) => {
+        const date = normalizeDate(raw.WorkDate || raw.date);
+        const task = String(raw.TaskTicket || raw.task || "New").trim();
+        const techEmail = String(raw.Email || raw.techEmail || "").trim().toLowerCase();
+        const hours = Number(raw.HoursWorked ?? raw.hours ?? 0);
+        if (!date || (!task && !raw.Description) || !Number.isFinite(hours)) return;
+
+        const id = String(raw.EntryID || raw.id || "").trim() || `snap_${date}_${i}`;
+        const k = `${date}|${task.toLowerCase()}|${techEmail}|${hours.toFixed(2)}`;
+
+        let target = byId.get(id) || byKey.get(k);
+        if (!target) {
+          target = {
+            id,
+            date,
+            techName: String(raw.Technician || raw.techName || techEmail || "Team Member").trim(),
+            techEmail,
+            snUser: String(raw.ServiceNowUser || raw.snUser || techEmail.split("@")[0] || "").trim(),
+            task,
+            description: String(raw.Description || raw.description || "").trim(),
+            room: String(raw.RoomBuilding || raw.room || "").trim(),
+            category: String(raw.AVWorkCategory || raw.category || "Classroom Support / Break-Fix").trim(),
+            hours: +hours.toFixed(2),
+            notes: String(raw.Notes || raw.notes || "").trim(),
+            status: String(raw.ServiceNowStatus || raw.status || "Pending").trim(),
+            postedToTracker: true,
+            correlatedInSnapshot: true
+          };
+          entries.push(target);
+          byId.set(id, target);
+          byKey.set(k, target);
+          added++;
+        } else {
+          target.correlatedInSnapshot = true;
+          target.postedToTracker = true;
+          if (raw.Description && !target.description) target.description = String(raw.Description).trim();
+          if (raw.ServiceNowStatus) target.status = String(raw.ServiceNowStatus).trim();
+        }
+
+        snapSet.add(target.id);
+        snapSet.add(entryKey(target));
+      });
+
+      entries.forEach(e => {
+        if (snapSet.has(String(e.id)) || snapSet.has(entryKey(e))) {
+          e.correlatedInSnapshot = true;
+        }
+      });
+
+      saveSnapshotSet(snapSet);
+      saveEntries(entries);
+      return added;
+    }
+
+    async function syncFromSnapshot(showFeedback = false) {
+      const url = getCfg().snapshotUrl || "./data.json";
+      const sep = url.includes("?") ? "&" : "?";
+      try {
+        const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
+        const added = crossCorrelateRows(rows);
+        document.getElementById("snapshotSyncMeta").textContent = `data.json synced: ${new Date().toLocaleTimeString()}`;
+        if (currentUser) renderAll();
+        if (showFeedback) toast(`Synced data.json (${added} new row${added === 1 ? "" : "s"} cross-correlated).`);
+      } catch {
+        document.getElementById("snapshotSyncMeta").textContent = "Snapshot: Use 'Pick data.json' or set URL";
+        if (showFeedback) toast("Could not fetch data.json automatically—use 'Pick data.json' to load your snapshot.");
+      }
+    }
+
+    function handlePickedJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const payload = JSON.parse(reader.result);
+          const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.entries) ? payload.entries : []);
+          const added = crossCorrelateRows(rows);
+          document.getElementById("snapshotSyncMeta").textContent = `Loaded ${file.name} (${new Date().toLocaleTimeString()})`;
+          renderAll();
+          toast(`Loaded ${esc(file.name)} (${added} new row${added === 1 ? "" : "s"} cross-correlated).`);
+        } catch {
+          alert("Invalid JSON file.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function exportSnapshotJson() {
+      const data = { exportedAt: new Date().toISOString(), entries: getEntries() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "data.json";
+      a.click();
+    }
+
+    // Entry Creation
+    async function handleAddEntry() {
+      const ticket = document.getElementById("fTicket").value.trim();
+      const hoursVal = parseFloat(document.getElementById("fHours").value);
+      if (!ticket) return alert("Please enter a Ticket / Task #.");
+      if (!Number.isFinite(hoursVal) || hoursVal <= 0) return alert("Please enter hours greater than 0.");
+
+      const entry = {
+        id: "ent_" + Date.now(),
+        date: normalizeDate(document.getElementById("fDate").value),
+        techName: currentUser.name,
+        techEmail: currentUser.email,
+        snUser: currentUser.email.split("@")[0],
+        task: ticket,
+        room: document.getElementById("fRoom").value.trim(),
+        category: document.getElementById("fCategory").value,
+        hours: +hoursVal.toFixed(2),
+        description: document.getElementById("fDesc").value.trim(),
+        notes: document.getElementById("fNotes").value.trim(),
+        status: "Pending",
+        postedToTracker: false,
+        correlatedInSnapshot: false
+      };
+
+      const cfg = getCfg();
+      if (cfg.webhookUrl) {
+        try {
+          const r = await fetch(cfg.webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              EntryID: entry.id,
+              WorkDate: entry.date,
+              Technician: entry.techName,
+              Email: entry.techEmail,
+              ServiceNowUser: entry.snUser,
+              TaskTicket: entry.task,
+              RoomBuilding: entry.room,
+              AVWorkCategory: entry.category,
+              HoursWorked: entry.hours,
+              Notes: entry.notes,
+              ServiceNowStatus: entry.status,
+              Description: entry.description
+            })
+          });
+          entry.postedToTracker = r.ok;
+        } catch {
+          entry.postedToTracker = false;
+        }
+      }
+
+      const entries = getEntries();
+      entries.unshift(entry);
+      saveEntries(entries);
+
+      document.getElementById("fTicket").value = "";
+      document.getElementById("fRoom").value = "";
+      document.getElementById("fDesc").value = "";
+      document.getElementById("fNotes").value = "";
+      document.getElementById("fHours").value = "1.00";
+
+      renderAll();
+      toast(entry.postedToTracker
+        ? "Entry posted to shared tracker (will cross-correlate in next 10-min data.json)."
+        : "Entry saved; configure Power Automate URL in Settings or export data.json.");
+    }
+
+    // Calendar & Rendering
+    function shiftMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      else if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCal(getEntries());
+    }
+
+    function resetMonthToday() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedDay = todayStr();
+      renderCal(getEntries());
+    }
+
+    function renderCal(entries) {
+      const names = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      document.getElementById("calTitle").textContent = `${names[calMonth]} ${calYear}`;
+      const prefix = `${calYear}-${String(calMonth + 1).padStart(2, "0")}`;
+
+      const byDay = {};
+      entries.forEach(e => {
+        const dk = normalizeDate(e.date);
+        (byDay[dk] = byDay[dk] || []).push(e);
+      });
+
+      const startPad = new Date(calYear, calMonth, 1).getDay();
+      const totalDays = new Date(calYear, calMonth + 1, 0).getDate();
+      let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        .map(d => `<div class="cal-dow">${d}</div>`)
+        .join("");
+
+      for (let i = 0; i < startPad; i++) html += `<div class="cal-cell empty"></div>`;
+
+      for (let day = 1; day <= totalDays; day++) {
+        const iso = `${prefix}-${String(day).padStart(2, "0")}`;
+        const items = byDay[iso] || [];
+        const hrs = items.reduce((s, x) => s + Number(x.hours || 0), 0);
+        const chips = items.slice(0, 2).map(x => {
+          const title = x.description || x.task || "Entry";
+          return `<div class="cal-ticket-chip" title="${esc(title)}">${esc(title)} (${Number(x.hours).toFixed(2)}h)</div>`;
+        }).join("");
+
+        html += `
+          <div class="cal-cell ${iso === selectedDay ? "selected" : ""}" data-iso="${iso}">
+            <div class="cal-day-top">
+              <span>${day}</span>
+              ${hrs > 0 ? `<span class="cal-hrs-badge">${hrs.toFixed(2)}h</span>` : ""}
+            </div>
+            ${chips}
+          </div>
+        `;
+      }
+
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = html;
+      grid.querySelectorAll(".cal-cell[data-iso]").forEach(cell => {
+        cell.addEventListener("click", () => {
+          selectedDay = cell.getAttribute("data-iso");
+          renderCal(getEntries());
+        });
+      });
+
+      const dayItems = byDay[selectedDay] || [];
+      document.getElementById("calDayTitle").textContent = selectedDay;
+      document.getElementById("calDayList").innerHTML = dayItems.length
+        ? dayItems.map(x => `
+            <div style="padding:8px; border-left:3px solid var(--ucf-gold); background:var(--bg-subtle); margin-bottom:8px;">
+              <strong>${esc(x.description || x.task)}</strong> &bull; ${Number(x.hours).toFixed(2)} hrs<br>
+              <span class="muted">${esc(x.techName)} &bull; ${x.correlatedInSnapshot ? "Correlated in data.json" : "Awaiting snapshot"}</span>
+            </div>
+          `).join("")
+        : `<p class="muted">No entries on ${selectedDay}.</p>`;
+    }
+
+    function renderAll() {
+      const entries = getEntries();
+      const totalHrs = entries.reduce((s, e) => s + Number(e.hours || 0), 0);
+      const corrCount = entries.filter(e => e.correlatedInSnapshot).length;
+      const queuedCount = entries.filter(e => !e.postedToTracker && !e.correlatedInSnapshot).length;
+
+      document.getElementById("kpiHours").textContent = totalHrs.toFixed(2);
+      document.getElementById("kpiCorrelated").textContent = `${corrCount} / ${entries.length}`;
+      document.getElementById("kpiQueued").textContent = String(queuedCount);
+
+      document.getElementById("entriesTableBody").innerHTML = entries.map(e => `
+        <tr>
+          <td>${esc(e.date)}</td>
+          <td>${esc(e.techName)}</td>
+          <td><strong>${esc(e.task)}</strong></td>
+          <td>${esc(e.description || "—")}</td>
+          <td>${esc(e.room || "—")}</td>
+          <td>${Number(e.hours).toFixed(2)}</td>
+          <td><span class="pill ${e.correlatedInSnapshot ? "synced" : "pending"}">${e.correlatedInSnapshot ? "Correlated" : "Awaiting Snapshot"}</span></td>
+          <td>${esc(e.status || "Pending")}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="8" class="muted">No entries loaded yet.</td></tr>`;
+
+      renderCal(entries);
+    }
+
+    // Auth & Navigation
+    function showAuthError(msg) {
+      const box = document.getElementById("authErrorBox");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function clearAuthError() {
+      const box = document.getElementById("authErrorBox");
+      box.textContent = "";
+      box.style.display = "none";
+    }
+
+    function triggerSignIn() {
+      clearAuthError();
+      const nameEl = document.getElementById("loginName");
+      const emailEl = document.getElementById("loginEmail");
+      const name = (nameEl.value || "").trim();
+      const email = (emailEl.value || "").trim().toLowerCase();
+
+      if (!name) {
+        showAuthError("Please enter your full name.");
+        nameEl.focus();
+        return;
+      }
+      if (!email || !/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) {
+        showAuthError("Please enter a valid @ucf.edu email address.");
+        emailEl.focus();
+        return;
+      }
+
+      currentUser = {
+        name,
+        email,
+        role: ADMIN_EMAILS.includes(email) ? "admin" : "staff"
+      };
+      safeStore.set(STORAGE_KEYS.USER, JSON.stringify(currentUser));
+      bootApp();
+    }
+
+    function signOut() {
+      safeStore.remove(STORAGE_KEYS.USER);
+      currentUser = null;
+      document.getElementById("mainApp").style.display = "none";
+      document.getElementById("authGate").style.display = "flex";
+    }
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function bootApp() {
+      const isAdm = currentUser.role === "admin";
+      document.getElementById("roleBadge").textContent = isAdm ? "ADMIN" : "STAFF";
+      document.getElementById("roleBadge").className = isAdm ? "badge gold" : "badge staff";
+      document.getElementById("userBadge").textContent = currentUser.name;
+
+      const stBadge = document.getElementById("storageBadge");
+      stBadge.textContent = safeStore.isPersistent ? "Storage: Persistent" : "Storage: Sandbox Memory";
+      stBadge.className = safeStore.isPersistent ? "badge ok" : "badge warn";
+
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.style.display = isAdm ? "" : "none";
+      });
+
+      const cfg = getCfg();
+      document.getElementById("cfgWebhookUrl").value = cfg.webhookUrl;
+      document.getElementById("cfgSnapshotUrl").value = cfg.snapshotUrl;
+      updateWebhookBadge();
+
+      document.getElementById("authGate").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+      renderAll();
+    }
+
+    function bindEvents() {
+      document.getElementById("loginSubmitBtn").addEventListener("click", triggerSignIn);
+      ["loginName", "loginEmail"].forEach(id => {
+        document.getElementById(id).addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            triggerSignIn();
+          }
+        });
+      });
+
+      document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => showTab(btn.getAttribute("data-tab"), btn));
+      });
+
+      document.getElementById("addEntryBtn").addEventListener("click", handleAddEntry);
+      document.getElementById("refreshSnapBtn").addEventListener("click", () => syncFromSnapshot(true));
+      document.getElementById("pickSnapBtn").addEventListener("click", () => document.getElementById("jsonPickInput").click());
+      document.getElementById("jsonPickInput").addEventListener("change", handlePickedJson);
+      document.getElementById("exportSnapBtn").addEventListener("click", exportSnapshotJson);
+      document.getElementById("signOutBtn").addEventListener("click", signOut);
+      document.getElementById("saveCfgBtn").addEventListener("click", saveCfg);
+      document.getElementById("calPrevBtn").addEventListener("click", () => shiftMonth(-1));
+      document.getElementById("calTodayBtn").addEventListener("click", resetMonthToday);
+      document.getElementById("calNextBtn").addEventListener("click", () => shiftMonth(1));
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        bindEvents();
+        document.getElementById("fDate").value = todayStr();
+        await syncFromSnapshot(false);
+        const savedUser = JSON.parse(safeStore.get(STORAGE_KEYS.USER) || "null");
+        if (savedUser && savedUser.email) {
+          currentUser = savedUser;
+          bootApp();
+        }
+      } catch (err) {
+        console.error("TimeSync init error:", err);
+      }
+    });
+  </script>
+</body>
+</html>
