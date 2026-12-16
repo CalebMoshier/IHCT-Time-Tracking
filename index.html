@@ -121,6 +121,15 @@
     button.primary:hover { background: var(--ucf-gold-hover); }
     button.black { background: var(--ucf-black); border-color: var(--ucf-black); color: #FFFFFF; }
     button.danger { background: var(--danger-bg); border-color: #F28B82; color: var(--danger-text); }
+    button.link-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      text-decoration: underline;
+      font-size: 0.8rem;
+      padding: 4px 0;
+    }
+    button.link-btn:hover { background: transparent; color: var(--ucf-black); }
     button.sm { padding: 5px 10px; font-size: 0.78rem; }
 
     input, select, textarea {
@@ -357,6 +366,17 @@
       margin-bottom: 12px;
       display: none;
     }
+    .auth-info {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid #81C995;
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: none;
+    }
 
     /* Log Time Modal */
     .modal-backdrop {
@@ -431,7 +451,9 @@
         <button type="button" id="authTabRegister">Create Account</button>
       </div>
       <div id="authErrorBox" class="auth-error"></div>
+      <div id="authInfoBox" class="auth-info"></div>
 
+      <!-- SIGN IN -->
       <div id="signInPane">
         <div class="form-group">
           <label for="siEmail">UCF Email (@ucf.edu) *</label>
@@ -442,8 +464,12 @@
           <input type="password" id="siCode" placeholder="Enter your password" />
         </div>
         <button type="button" id="signInBtn" class="primary" style="width:100%;">Sign In</button>
+        <div style="text-align:right; margin-top:8px;">
+          <button type="button" id="openForgotBtn" class="link-btn">Forgot Password?</button>
+        </div>
       </div>
 
+      <!-- CREATE ACCOUNT -->
       <div id="registerPane" style="display:none;">
         <div class="form-group">
           <label for="regName">Full Name *</label>
@@ -462,6 +488,36 @@
           <input type="password" id="regPasswordConfirm" placeholder="Re-enter your password" />
         </div>
         <button type="button" id="registerBtn" class="primary" style="width:100%;">Create Account &amp; Sign In</button>
+      </div>
+
+      <!-- FORGOT PASSWORD -->
+      <div id="forgotPane" style="display:none;">
+        <p class="muted" style="margin-bottom:12px;">Enter your <strong>@ucf.edu</strong> email and we'll send a 6-digit reset code to your UCF inbox.</p>
+        <div class="form-group">
+          <label for="fpEmail">UCF Email (@ucf.edu) *</label>
+          <input type="email" id="fpEmail" placeholder="name@ucf.edu" />
+        </div>
+        <button type="button" id="sendResetBtn" class="black" style="width:100%; margin-bottom:14px;">Email Reset Code</button>
+
+        <div id="fpStep2" style="display:none; border-top:1px solid var(--border); padding-top:12px;">
+          <div class="form-group">
+            <label for="fpCode">6-Digit Reset Code (from email) *</label>
+            <input type="text" id="fpCode" placeholder="123456" maxlength="6" />
+          </div>
+          <div class="form-group">
+            <label for="fpNewPw">New Password (min 6 characters) *</label>
+            <input type="password" id="fpNewPw" placeholder="Choose a new password" />
+          </div>
+          <div class="form-group">
+            <label for="fpNewPwConfirm">Confirm New Password *</label>
+            <input type="password" id="fpNewPwConfirm" placeholder="Re-enter new password" />
+          </div>
+          <button type="button" id="confirmResetBtn" class="primary" style="width:100%;">Reset Password &amp; Sign In</button>
+        </div>
+
+        <div style="text-align:center; margin-top:10px;">
+          <button type="button" id="backToSignInBtn" class="link-btn">&larr; Back to Sign In</button>
+        </div>
       </div>
     </div>
   </div>
@@ -556,7 +612,6 @@
     <section id="cfgView" class="view-panel admin-only">
       <div class="scroll-view">
         <div class="inner-wrap" style="max-width:960px;">
-          <!-- User Management -->
           <div class="card gold-top">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
               <div>
@@ -580,10 +635,9 @@
             </div>
           </div>
 
-          <!-- Excel Webhook Diagnostics -->
           <div class="card">
             <h2 style="margin-bottom:6px;">Excel &amp; Power Automate Diagnostics</h2>
-            <p class="muted" style="margin-bottom:12px;">Click below to send a live test row through your Cloudflare Worker to Power Automate &rarr; Excel and see the exact response.</p>
+            <p class="muted" style="margin-bottom:12px;">Send a live test row through your Cloudflare Worker to Power Automate &rarr; Excel and see the exact response.</p>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" id="testExcelBtn" class="primary">Test Excel Webhook</button>
               <button type="button" id="retryQueueBtn" class="black">Retry Unsent Entries</button>
@@ -591,7 +645,6 @@
             <div id="excelDiagBox" class="diag-box"></div>
           </div>
 
-          <!-- Connection Settings -->
           <div class="card">
             <h2 style="margin-bottom:8px;">Connection Settings</h2>
             <p class="muted" style="margin-bottom:14px;">Pre-configured via <code>DEFAULT_WORKER_URL</code> so all standard users connect automatically.</p>
@@ -954,18 +1007,35 @@
       }, getCfg().pollMinutes * 60 * 1000);
     }
 
-    // --- AUTHENTICATION ---
+    // --- AUTHENTICATION & PASSWORD RESET ---
+    function clearAuthMsgs() {
+      document.getElementById("authErrorBox").style.display = "none";
+      document.getElementById("authInfoBox").style.display = "none";
+    }
     function showAuthError(msg) {
+      clearAuthMsgs();
       const b = document.getElementById("authErrorBox");
       b.textContent = msg;
       b.style.display = "block";
     }
-    function clearAuthError() {
-      document.getElementById("authErrorBox").style.display = "none";
+    function showAuthInfo(msg) {
+      clearAuthMsgs();
+      const b = document.getElementById("authInfoBox");
+      b.textContent = msg;
+      b.style.display = "block";
+    }
+
+    function switchAuthPane(pane) {
+      clearAuthMsgs();
+      document.getElementById("signInPane").style.display = pane === "signin" ? "block" : "none";
+      document.getElementById("registerPane").style.display = pane === "register" ? "block" : "none";
+      document.getElementById("forgotPane").style.display = pane === "forgot" ? "block" : "none";
+      document.getElementById("authTabSignIn").classList.toggle("active", pane === "signin");
+      document.getElementById("authTabRegister").classList.toggle("active", pane === "register");
     }
 
     async function handleRegister() {
-      clearAuthError();
+      clearAuthMsgs();
       const name = document.getElementById("regName").value.trim();
       const email = document.getElementById("regEmail").value.trim().toLowerCase();
       const password = document.getElementById("regPassword").value;
@@ -996,7 +1066,7 @@
     }
 
     async function handleSignIn() {
-      clearAuthError();
+      clearAuthMsgs();
       const email = document.getElementById("siEmail").value.trim().toLowerCase();
       const password = document.getElementById("siCode").value;
       if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
@@ -1016,11 +1086,77 @@
       bootApp();
     }
 
+    async function handleSendResetCode() {
+      clearAuthMsgs();
+      const email = document.getElementById("fpEmail").value.trim().toLowerCase();
+      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter a valid @ucf.edu email.");
+
+      const btn = document.getElementById("sendResetBtn");
+      btn.disabled = true;
+      btn.textContent = "Sending Reset Code...";
+      try {
+        const res = await callWorker({ action: "request_password_reset", email });
+        if (!res.ok) return showAuthError(res.error || "Could not send reset email.");
+        document.getElementById("fpStep2").style.display = "block";
+        showAuthInfo(`Reset code emailed to ${email}! Check your UCF inbox (expires in 15 minutes).`);
+      } catch {
+        showAuthError("Network error contacting Cloudflare Worker.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Resend Reset Code";
+      }
+    }
+
+    async function handleConfirmReset() {
+      clearAuthMsgs();
+      const email = document.getElementById("fpEmail").value.trim().toLowerCase();
+      const code = document.getElementById("fpCode").value.trim();
+      const newPw = document.getElementById("fpNewPw").value;
+      const confirmPw = document.getElementById("fpNewPwConfirm").value;
+
+      if (!/^[a-z0-9._%+\-]+@ucf\.edu$/i.test(email)) return showAuthError("Please enter your @ucf.edu email.");
+      if (!/^\d{6}$/.test(code)) return showAuthError("Please enter the 6-digit code from your email.");
+      if (newPw.length < 6) return showAuthError("New password must be at least 6 characters.");
+      if (newPw !== confirmPw) return showAuthError("New passwords do not match.");
+
+      const newPassHash = await sha256Hex(`${email}:${newPw}`);
+      const btn = document.getElementById("confirmResetBtn");
+      btn.disabled = true;
+      btn.textContent = "Updating Password...";
+      try {
+        const res = await callWorker({ action: "confirm_password_reset", email, code, newPassHash });
+        if (!res.ok) return showAuthError(res.error || "Could not reset password.");
+
+        const role = ROOT_ADMINS.includes(email) ? "admin" : (res.role === "admin" ? "admin" : "staff");
+        const users = getUsersCache();
+        const idx = users.findIndex(u => u.email === email);
+        if (idx >= 0) users[idx].passHash = newPassHash;
+        else users.push({ email, name: res.name || email, passHash: newPassHash, role });
+        setUsersCache(users);
+
+        document.getElementById("fpCode").value = "";
+        document.getElementById("fpNewPw").value = "";
+        document.getElementById("fpNewPwConfirm").value = "";
+        document.getElementById("fpStep2").style.display = "none";
+
+        currentUser = { name: res.name || email, email, role, passHash: newPassHash };
+        localStorage.setItem(KEYS.USER, JSON.stringify(currentUser));
+        bootApp();
+        toast("Password updated and signed in!");
+      } catch {
+        showAuthError("Network error contacting Cloudflare Worker.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Reset Password & Sign In";
+      }
+    }
+
     function signOut() {
       localStorage.removeItem(KEYS.USER);
       currentUser = null;
       document.getElementById("mainApp").style.display = "none";
       document.getElementById("authGate").style.display = "flex";
+      switchAuthPane("signin");
     }
 
     // --- ADMIN BACKEND ACTIONS ---
@@ -1372,25 +1508,23 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      document.getElementById("authTabSignIn").addEventListener("click", () => {
-        clearAuthError();
-        document.getElementById("authTabSignIn").classList.add("active");
-        document.getElementById("authTabRegister").classList.remove("active");
-        document.getElementById("signInPane").style.display = "block";
-        document.getElementById("registerPane").style.display = "none";
+      document.getElementById("authTabSignIn").addEventListener("click", () => switchAuthPane("signin"));
+      document.getElementById("authTabRegister").addEventListener("click", () => switchAuthPane("register"));
+      document.getElementById("openForgotBtn").addEventListener("click", () => {
+        document.getElementById("fpEmail").value = document.getElementById("siEmail").value.trim();
+        document.getElementById("fpStep2").style.display = "none";
+        switchAuthPane("forgot");
       });
-      document.getElementById("authTabRegister").addEventListener("click", () => {
-        clearAuthError();
-        document.getElementById("authTabRegister").classList.add("active");
-        document.getElementById("authTabSignIn").classList.remove("active");
-        document.getElementById("registerPane").style.display = "block";
-        document.getElementById("signInPane").style.display = "none";
-      });
+      document.getElementById("backToSignInBtn").addEventListener("click", () => switchAuthPane("signin"));
 
       document.getElementById("signInBtn").addEventListener("click", handleSignIn);
       document.getElementById("registerBtn").addEventListener("click", handleRegister);
+      document.getElementById("sendResetBtn").addEventListener("click", handleSendResetCode);
+      document.getElementById("confirmResetBtn").addEventListener("click", handleConfirmReset);
+
       document.getElementById("siCode").addEventListener("keydown", e => { if (e.key === "Enter") handleSignIn(); });
       document.getElementById("regPasswordConfirm").addEventListener("keydown", e => { if (e.key === "Enter") handleRegister(); });
+      document.getElementById("fpNewPwConfirm").addEventListener("keydown", e => { if (e.key === "Enter") handleConfirmReset(); });
 
       document.querySelectorAll(".view-toggle button[data-view]").forEach(btn => {
         btn.addEventListener("click", () => showView(btn.getAttribute("data-view")));
